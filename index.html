@@ -251,10 +251,9 @@ function updateSky(visible,face){
    const a=Math.max(0,Math.floor((p.x-ex-8)/step)),b=Math.min(count-1,Math.ceil((p.x+ex+8)/step));
    for(let i=a;i<=b;i++)skyline[i]=Math.min(skyline[i],p.y-ey);
  }
- if(face&&portrait.naturalWidth){
-   const w=Math.min(W*.28,face.k*17.5),h=w*391/509;
-   const a=Math.max(0,Math.floor((face.x-w/2)/step)),b=Math.min(count-1,Math.ceil((face.x+w/2)/step));
-   for(let i=a;i<=b;i++)skyline[i]=Math.min(skyline[i],face.y-h);
+ if(face){
+   const a=Math.max(0,Math.floor(face.left/step)),b=Math.min(count-1,Math.ceil((face.left+face.w)/step));
+   for(let i=a;i<=b;i++)skyline[i]=Math.min(skyline[i],face.top);
  }
  skyBoundary={step,skyline};
 }
@@ -310,29 +309,47 @@ function projectSentence(label){
  }
  return result;
 }
-function render(){c=Math.cos(yaw);ss=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);focal=Math.min(W,H)*1.12;ctx.fillStyle=skyColors[skyPhase];ctx.fillRect(0,0,W,H);targets=[];let visible=[];for(const r of rows){if(r.anchor)continue;if((r.x-cx)**2+(r.z-cz)**2>10000)continue;if(r.nx*(cx-r.x)+(cy-r.y)+r.nz*(cz-r.z)<-.1)continue;let p=project(r.x,r.y,r.z);if(!p||p.depth>105||p.x<-100||p.x>W+100||p.y<-70||p.y>H+70)continue;let len=Math.hypot(r.tx,r.tz,r.ty),q=project(r.x+r.tx/len*.6,r.y+r.ty/len*.6,r.z+r.tz/len*.6);if(!q)continue;let dx=q.x-p.x,dy=q.y-p.y,foreshorten=Math.min(1,Math.hypot(dx,dy)/(p.k*.6));if(foreshorten<.18)continue;let hh=Math.min(65,p.k*.36),w=hh*r.img.width/r.img.height*Math.max(.25,foreshorten);if(hh<2.5)continue;let angle=Math.atan2(dy,dx),reverse=Math.abs(angle)>Math.PI/2;if(reverse)angle+=Math.PI;visible.push({r,p,w,hh,angle,reverse})}for(const label of sentenceLabels.values()){for(const v of projectSentence(label))visible.push(v)}visible.sort((a,b)=>b.p.depth-a.p.depth);let face=project(8,4.1,35),drawn=false;
-function drawFace(){
- if(drawn)return;drawn=true;
- if(!face||!portrait.naturalWidth)return;
- const w=Math.min(W*.28,face.k*17.5),h=w*391/509,left=face.x-w/2,top=face.y-h;
- if(left>W||left+w<0||top>H||face.y<0)return;
- // Mask the photo at the silhouette of the existing terrain, without drawing a ground surface.
- ctx.save();ctx.beginPath();ctx.moveTo(left,top-2);ctx.lineTo(left+w,top-2);
- for(let x=left+w;x>=left-3;x-=3){
-   const px=Math.max(left,x),u=(px-W*.5)/focal;let ridge=face.y;
-   const limit=Math.min(105,face.depth);
-   for(let d=2;d<limit;d+=.65){
-     const zz=d*cp,xx=u*d;
-     const wx=cx+xx*c+zz*ss,wz=cz-xx*ss+zz*c;
-     if(wx<-70||wx>70||wz<-55||wz>71)continue;
-     const p=project(wx,terrain(wx,wz),wz);
-     if(p)ridge=Math.min(ridge,p.y+1.5);
-   }
-   ctx.lineTo(px,Math.max(top-2,ridge));
+// The portrait belongs to the distant backdrop, not a walkable terrain coordinate.
+// Its angular position and size are independent of camera translation.
+function backgroundPortrait(){
+ if(!portrait.naturalWidth)return null;
+ const p=projectSky([8/53,0,1]);if(!p)return null;
+ const w=Math.min(W*.28,focal*17.5/53),h=w*391/509;
+ const left=p.x-w/2;if(left>W||left+w<0)return null;
+ const count=Math.ceil(w/3)+1,ridge=[];
+ // Intersect each screen-column plane with the actual continuous height field.
+ // Solving horizontal perspective with pitch prevents the old detached lower edge.
+ for(let i=0;i<count;i++){
+  const x=left+w*i/(count-1),u=(x-W*.5)/focal;let limit=Infinity;
+  for(let z=2;z<=165;z+=.85){
+   let xx=u*z*cp,wx,wz,y;
+   for(let k=0;k<3;k++){wx=cx+xx*c+z*ss;wz=cz-xx*ss+z*c;y=terrain(wx,wz);xx=u*(z*cp+(y-cy)*sp)}
+   wx=cx+xx*c+z*ss;wz=cz-xx*ss+z*c;
+   if(wx<-69.5||wx>69.5||wz<-54||wz>69)continue;
+   const q=project(wx,terrain(wx,wz),wz);if(q&&Math.abs(q.x-x)<5)limit=Math.min(limit,q.y);
+  }
+  ridge.push({x,y:limit});
  }
- ctx.closePath();ctx.clip();ctx.drawImage(portrait,113,84,509,391,left,top,w,h);ctx.restore();
+ const valid=ridge.filter(q=>Number.isFinite(q.y));
+ if(valid.length<count*.85)return null;
+ // Do not expose the source photo's lower edge: it extends beneath every ridge.
+ const bottom=Math.max(...valid.map(q=>q.y))+h*.14,top=bottom-h;
+ if(top>H||bottom<0)return null;
+ for(let i=0;i<count;i++)if(!Number.isFinite(ridge[i].y)){
+  const near=valid.reduce((a,b)=>Math.abs(a.x-ridge[i].x)<Math.abs(b.x-ridge[i].x)?a:b);ridge[i].y=near.y;
+ }
+ return {x:p.x,w,h,left,top,bottom,ridge};
 }
-for(const {r,p,w,hh,angle,glyph,hitWidth} of visible){if(face&&p.depth<face.depth)drawFace();const key=r.key,highlight=hover===key||savedSlot===key;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);if(glyph){ctx.scale(w/glyph.advance,hh/78);ctx.font=recordFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=highlight?'#ffffff':'#dcf78a';ctx.fillText(glyph.text,0,0)}else{ctx.drawImage(highlight?r.hi:r.img,-w/2,-hh/2,w,hh)}ctx.restore();targets.push({key,id:-1,x:p.x,y:p.y,w:Math.min(150,hitWidth||w),hh,theta:angle})}if(!drawn)drawFace();updateSky(visible,face);dirty=false}
+function drawBackgroundPortrait(face){
+ if(!face)return;
+ ctx.save();ctx.beginPath();ctx.moveTo(face.left,face.top-2);ctx.lineTo(face.left+face.w,face.top-2);
+ for(let i=face.ridge.length-1;i>=0;i--){const q=face.ridge[i];ctx.lineTo(q.x,Math.max(face.top-2,Math.min(face.bottom,q.y+1)))}
+ ctx.closePath();ctx.clip();
+ ctx.drawImage(portrait,113,84,509,391,face.left,face.top,face.w,face.h);
+ ctx.restore();
+}
+function render(){c=Math.cos(yaw);ss=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);focal=Math.min(W,H)*1.12;ctx.fillStyle=skyColors[skyPhase];ctx.fillRect(0,0,W,H);targets=[];let visible=[];for(const r of rows){if(r.anchor)continue;if((r.x-cx)**2+(r.z-cz)**2>10000)continue;if(r.nx*(cx-r.x)+(cy-r.y)+r.nz*(cz-r.z)<-.1)continue;let p=project(r.x,r.y,r.z);if(!p||p.depth>105||p.x<-100||p.x>W+100||p.y<-70||p.y>H+70)continue;let len=Math.hypot(r.tx,r.tz,r.ty),q=project(r.x+r.tx/len*.6,r.y+r.ty/len*.6,r.z+r.tz/len*.6);if(!q)continue;let dx=q.x-p.x,dy=q.y-p.y,foreshorten=Math.min(1,Math.hypot(dx,dy)/(p.k*.6));if(foreshorten<.18)continue;let hh=Math.min(65,p.k*.36),w=hh*r.img.width/r.img.height*Math.max(.25,foreshorten);if(hh<2.5)continue;let angle=Math.atan2(dy,dx),reverse=Math.abs(angle)>Math.PI/2;if(reverse)angle+=Math.PI;visible.push({r,p,w,hh,angle,reverse})}for(const label of sentenceLabels.values()){for(const v of projectSentence(label))visible.push(v)}visible.sort((a,b)=>b.p.depth-a.p.depth);const face=backgroundPortrait();drawBackgroundPortrait(face);
+for(const {r,p,w,hh,angle,glyph,hitWidth} of visible){const key=r.key,highlight=hover===key||savedSlot===key;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);if(glyph){ctx.scale(w/glyph.advance,hh/78);ctx.font=recordFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=highlight?'#ffffff':'#dcf78a';ctx.fillText(glyph.text,0,0)}else{ctx.drawImage(highlight?r.hi:r.img,-w/2,-hh/2,w,hh)}ctx.restore();targets.push({key,id:-1,x:p.x,y:p.y,w:Math.min(150,hitWidth||w),hh,theta:angle})}updateSky(visible,face);dirty=false}
 function hit(x,y){const b=rabbit.hit;if(b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h&&recordMap.has(b.key))return {key:b.key};for(let i=targets.length-1;i>=0;i--){let t=targets[i],dx=x-t.x,dy=y-t.y,co=Math.cos(t.theta),si=Math.sin(t.theta);if(Math.abs(dx*co+dy*si)<t.w/2&&Math.abs(-dx*si+dy*co)<t.hh/2)return t}return null}
 // Animated sky lives in its own layer, so stationary terrain need not be redrawn.
 // Rounded holographic celestial meshes and small foil stars.
