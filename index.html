@@ -163,15 +163,15 @@ function skyDirection(item){
  const home=.035,xx=(W*sx-W*.5)/focal,yy=(H*.43-H*sy)/focal;
  return [xx,yy*Math.cos(home)+Math.sin(home),Math.cos(home)-yy*Math.sin(home)];
 }
-// Only the five cloud-like labels drift; the personal introduction stays anchored.
+// All five text clouds, including the rear-facing labels, travel around the world.
 function driftingSkyDirection(item,index,now){
  const base=skyDirection(item);
  if(item.kind==='intro'||reducedSky)return base;
  const t=now/1000;
  const a=Math.atan2(base[0],base[2]),e=Math.atan2(base[1],Math.hypot(base[0],base[2]));
- const p=240+index*37,q=185+index*43;
- const da=(index%2===0?-1:1)*.085*Math.sin(t*2*Math.PI/p);
- const de=.016*Math.sin(t*2*Math.PI/q);
+ // Continuous gentle wind instead of tiny back-and-forth movement.
+ const da=t*.0028+.025*(Math.sin(t*.021+index*1.7)-Math.sin(index*1.7));
+ const de=.021*(Math.sin(t*.018+index*1.2)-Math.sin(index*1.2));
  return [Math.sin(a+da)*Math.cos(e+de),Math.sin(e+de),Math.cos(a+da)*Math.cos(e+de)];
 }
 function projectSky(dir){
