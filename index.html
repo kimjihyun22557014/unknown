@@ -193,11 +193,51 @@ function slotKeys(slot,span){
 function fits(slot,span,ignore=null){
  return span>=1&&span<=24&&slotKeys(slot,span).every(k=>rowByKey.has(k)&&(!occupied.has(k)||occupied.get(k)===ignore)&&(!recordMap.has(k)||k===ignore));
 }
+// Prefer the requested column, then the closest unobstructed horizontal run.
+function nearestOnRow(i,j,span,ignore=null){
+ const start=Math.max(-42,Math.min(j,43-span));
+ for(let d=0;d<=84;d++){
+  for(const x of d===0?[start]:[start-d,start+d]){
+   if(x< -42||x>43-span)continue;
+   const k=i+':'+x;if(fits(k,span,ignore))return k;
+  }
+ }
+ return null;
+}
 function branchLocation(parent,span){
  const [i,j]=parent.split(':').map(Number);
- const start=Math.min(j,43-span);
- // The row nearer the initial viewpoint is the next lower row.
- for(let y=i-1;y>=-52;y--){const k=y+':'+start;if(fits(k,span))return k}
+ // Keep derived thoughts below the parent, prioritizing the closest lower row.
+ for(let y=i-1;y>=-52;y--){const k=nearestOnRow(y,j,span);if(k)return k}
+ return null;
+}
+function nearbyLocation(slot,span){
+ if(fits(slot,span))return slot;
+ const [i,j]=slot.split(':').map(Number);
+ // Pick the closest available run in world-grid distance; slight preference for the same row.
+ let best=null,bestScore=Infinity;
+ for(let d=0;d<=118;d++){
+  if(d*2>bestScore)break;
+  for(const y of d===0?[i]:[i-d,i+d]){
+   if(y< -52||y>66)continue;
+   const k=nearestOnRow(y,j,span);if(!k)continue;
+   const x=Number(k.split(':')[1]),score=Math.abs(x-j)+d*2;
+   if(score<bestScore){best=k;bestScore=score}
+  }
+ }
+ return best;
+}
+function planPlacement(slot,parentSlot,desired,existing=false){
+ const n=Math.min(24,Math.max(1,desired));
+ // Existing records retain their key, so parent/child links never break.
+ if(existing){
+  for(let span=n;span>=1;span--)if(fits(slot,span,slot))return {target:slot,span,compact:span<desired,moved:false};
+  return null;
+ }
+ // For new records preserve full-size text wherever possible. Only compact if every eligible row is too full.
+ for(let span=n;span>=1;span--){
+  const target=parentSlot?branchLocation(parentSlot,span):nearbyLocation(slot,span);
+  if(target)return {target,span,compact:span<desired,moved:!parentSlot&&target!==slot};
+ }
  return null;
 }
 function sentencePieces(title,span,color){
@@ -308,7 +348,7 @@ function editRecord(slot,parentSlot=null){
  const form=document.createElement('form'),title=field(form,'지형에 표시될 문장','text',r?.title,80),topic=field(form,'주제','text',r?.topic,80),content=field(form,'본문','textarea',r?.body,20000);
  title.required=true;content.required=false;
  const preview=document.createElement('small');form.append(preview);
- const updatePreview=()=>{const n=neededSpan(title.value);preview.textContent='문장 길이: unknown 약 '+n+'칸'+(parentSlot?' / 출발점 아래 빈 줄에 배치':'')};title.addEventListener('input',updatePreview);updatePreview();
+ const updatePreview=()=>{const n=neededSpan(title.value),plan=planPlacement(slot,parentSlot,n,Boolean(r));preview.textContent='문장 길이: unknown 약 '+n+'칸'+(parentSlot?' / 출발점 아래 빈 줄 자동 배치':plan?.moved?' / 주변 빈자리 자동 배치':'')+(plan?.compact?' / 기존 위치에 맞춰 글자 폭 자동 조정':'')};title.addEventListener('input',updatePreview);updatePreview();
  const editor=mediaEditor(form,r);
  const buttons=document.createElement('div');buttons.className='actions';const save=document.createElement('button');save.type='submit';save.textContent='공개 저장';
  const notice=document.createElement('div');notice.className='notice';notice.setAttribute('role','status');
@@ -325,14 +365,15 @@ function editRecord(slot,parentSlot=null){
   save.disabled=true;notice.textContent='저장 중…';
   const uploaded=[];let writeStarted=false;
   try{
-   const span=neededSpan(title.value),target=parentSlot?branchLocation(parentSlot,span):slot;
-   if(!target||!fits(target,span,r?slot:null))throw Error(parentSlot?'아래쪽에 문장을 넣을 빈 줄이 부족합니다.':'오른쪽에 문장이 들어갈 빈자리가 부족합니다. 문장을 줄이거나 다른 위치에 기록해 주세요.');
+   const plan=planPlacement(slot,parentSlot,neededSpan(title.value),Boolean(r));
+   if(!plan)throw Error(parentSlot?'출발점 아래의 모든 영역이 가득 찼습니다.':'기록할 수 있는 영역이 가득 찼습니다.');
+   const {span,target}=plan;
    const row={slot:target,title:sentenceText(title.value),topic:topic.value.trim(),body:content.value.trim(),updated_at:new Date().toISOString(),span,parent_slot:parentSlot||r?.parent_slot||null};
    await fillMedia(row,editor,notice,uploaded);
    notice.textContent='기록 저장 중…';writeStarted=true;
    const query=r?db.from('unknown_records').update(row).eq('slot',slot):db.from('unknown_records').insert(row);
    const {data,error}=await query.select(mediaSchema?mediaColumns:recordColumns).single();if(error)throw error;
-   if(!data||data.slot!==target)throw Error('저장된 기록 위치를 확인할 수 없습니다.');applySavedRecord(data,target);win.remove();showSaveNotice('지형에 저장됨: '+data.title);void refreshRecords();
+   if(!data||data.slot!==target)throw Error('저장된 기록 위치를 확인할 수 없습니다.');applySavedRecord(data,target);win.remove();showSaveNotice((plan.moved?'주변 빈자리에 저장됨: ':plan.compact?'글자 폭을 조정해 저장됨: ':'지형에 저장됨: ')+data.title);void refreshRecords();
    if(mediaSchema)void cleanupMedia(editor.original.filter(p=>!row.media_paths.includes(p)));
   }catch(e){if(!writeStarted&&uploaded.length)void cleanupMedia(uploaded);notice.textContent='저장 실패: '+e.message}finally{save.disabled=false}
  };title.focus();
