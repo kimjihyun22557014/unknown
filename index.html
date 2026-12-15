@@ -104,40 +104,40 @@ function updateSky(visible,face){
  }
 }
 if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>dirty=true);for(const item of skyItems)observer.observe(item.el);}
-// One continuous canvas per sentence; never split a glyph across grid cells.
-function sentenceEndpoint(row,offset){
- const x=row.x+offset,i=Number(row.key.split(':')[0]),baseZ=i*1.05;
- const z=baseZ+2.2*Math.sin(x*.075+baseZ*.038);
+// Place complete glyphs on the same continuous height field as unknown.
+function sentencePoint(i,x){
+ const baseZ=i*1.05,z=baseZ+2.2*Math.sin(x*.075+baseZ*.038);
  return {x,y:terrain(x,z),z};
 }
-function viewDepth(v){return ((v.x-cx)*ss+(v.z-cz)*c)*cp+(v.y-cy)*sp}
-function clipSentence(a,b,da,db){
- const near=2.05,far=105;
- let t0=0,t1=1;
- if(da<near&&db<near||da>far&&db>far)return null;
- if(da<near)t0=Math.max(t0,(near-da)/(db-da));
- if(db<near)t1=Math.min(t1,(near-da)/(db-da));
- if(da>far)t0=Math.max(t0,(far-da)/(db-da));
- if(db>far)t1=Math.min(t1,(far-da)/(db-da));
- if(t1-t0<.001)return null;
- const lerp=t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
- return {a:lerp(t0),b:lerp(t1),t0,t1};
-}
 function projectSentence(label){
- const members=label.members,first=members[0],last=members[members.length-1];
- if(!members.some(r=>(r.x-cx)**2+(r.z-cz)**2<=10000&&r.nx*(cx-r.x)+(cy-r.y)+r.nz*(cz-r.z)>=-.1))return null;
- const a=sentenceEndpoint(first,-.825),b=sentenceEndpoint(last,.825);
- const clipped=clipSentence(a,b,viewDepth(a),viewDepth(b));if(!clipped)return null;
- const p0=project(clipped.a.x,clipped.a.y,clipped.a.z),p1=project(clipped.b.x,clipped.b.y,clipped.b.z);if(!p0||!p1)return null;
- const dx=p1.x-p0.x,dy=p1.y-p0.y,w=Math.hypot(dx,dy),depth=(p0.depth+p1.depth)/2;
- const hh=Math.min(65,focal/depth*.36);if(w<2||hh<2.5)return null;
- let angle=Math.atan2(dy,dx),reverse=Math.abs(angle)>Math.PI/2;if(reverse)angle+=Math.PI;
- const p={x:(p0.x+p1.x)/2,y:(p0.y+p1.y)/2,depth,k:focal/depth};
- const ex=(Math.abs(Math.cos(angle))*w+Math.abs(Math.sin(angle))*hh)/2,ey=(Math.abs(Math.sin(angle))*w+Math.abs(Math.cos(angle))*hh)/2;
- if(p.x+ex<0||p.x-ex>W||p.y+ey<0||p.y-ey>H)return null;
- return {r:label,p,w,hh,angle,sourceStart:reverse?1-clipped.t1:clipped.t0,sourceEnd:reverse?1-clipped.t0:clipped.t1,sentence:true};
+ const first=label.members[0],last=label.members[label.members.length-1],i=Number(first.key.split(':')[0]);
+ const left=first.x-.825,right=last.x+.825,worldWidth=right-left;
+ if(!label.members.some(r=>(r.x-cx)**2+(r.z-cz)**2<11000))return [];
+ const mid=sentencePoint(i,(left+right)/2),[mx,mz]=gradient(mid.x,mid.z),mt=.165*Math.cos(mid.x*.075+i*1.05*.038);
+ const mp=project(mid.x,mid.y,mid.z),mq=project(mid.x+.1,mid.y+(mx+mz*mt)*.1,mid.z+mt*.1);
+ const reverse=mp&&mq?mq.x<mp.x:c<0;
+ const result=[];
+ for(const glyph of label.glyphs){
+  if(glyph.blank)continue;
+  const fraction=glyph.center/label.width;
+  const x=reverse?right-worldWidth*fraction:left+worldWidth*fraction;
+  const v=sentencePoint(i,x),[gx,gz]=gradient(v.x,v.z);
+  if(-gx*(cx-v.x)+(cy-v.y)-gz*(cz-v.z)<-.1)continue;
+  const p=project(v.x,v.y,v.z);if(!p||p.depth>105||p.x<-100||p.x>W+100||p.y<-70||p.y>H+70)continue;
+  const tz=.165*Math.cos(x*.075+i*1.05*.038),ty=gx+gz*tz,len=Math.hypot(1,tz,ty);
+  const q=project(v.x+.6/len,v.y+ty*.6/len,v.z+tz*.6/len);if(!q)continue;
+  const dx=q.x-p.x,dy=q.y-p.y,dist=Math.hypot(dx,dy),foreshorten=Math.min(1,dist/(p.k*.6));
+  if(foreshorten<.18)continue;
+  const advanceWorld=worldWidth*glyph.advance/label.width,hh=Math.min(65,p.k*.36);
+  const advanceScreen=dist*len/.6*advanceWorld;
+  const w=Math.min(advanceScreen,hh*glyph.advance/78*foreshorten);
+  if(hh<2.5||w<.35)continue;
+  let angle=Math.atan2(dy,dx);if(Math.abs(angle)>Math.PI/2)angle+=Math.PI;
+  result.push({r:label,p,w,hh,angle,glyph,hitWidth:Math.max(w,advanceScreen)});
+ }
+ return result;
 }
-function render(){c=Math.cos(yaw);ss=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);focal=Math.min(W,H)*1.12;ctx.fillStyle='#1008a0';ctx.fillRect(0,0,W,H);targets=[];let visible=[];for(const r of rows){if(r.anchor)continue;if((r.x-cx)**2+(r.z-cz)**2>10000)continue;if(r.nx*(cx-r.x)+(cy-r.y)+r.nz*(cz-r.z)<-.1)continue;let p=project(r.x,r.y,r.z);if(!p||p.depth>105||p.x<-100||p.x>W+100||p.y<-70||p.y>H+70)continue;let len=Math.hypot(r.tx,r.tz,r.ty),q=project(r.x+r.tx/len*.6,r.y+r.ty/len*.6,r.z+r.tz/len*.6);if(!q)continue;let dx=q.x-p.x,dy=q.y-p.y,foreshorten=Math.min(1,Math.hypot(dx,dy)/(p.k*.6));if(foreshorten<.18)continue;let hh=Math.min(65,p.k*.36),w=hh*r.img.width/r.img.height*Math.max(.25,foreshorten);if(hh<2.5)continue;let angle=Math.atan2(dy,dx),reverse=Math.abs(angle)>Math.PI/2;if(reverse)angle+=Math.PI;visible.push({r,p,w,hh,angle,reverse})}for(const label of sentenceLabels.values()){const v=projectSentence(label);if(v)visible.push(v)}visible.sort((a,b)=>b.p.depth-a.p.depth);let face=project(8,4.1,35),drawn=false;
+function render(){c=Math.cos(yaw);ss=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);focal=Math.min(W,H)*1.12;ctx.fillStyle='#1008a0';ctx.fillRect(0,0,W,H);targets=[];let visible=[];for(const r of rows){if(r.anchor)continue;if((r.x-cx)**2+(r.z-cz)**2>10000)continue;if(r.nx*(cx-r.x)+(cy-r.y)+r.nz*(cz-r.z)<-.1)continue;let p=project(r.x,r.y,r.z);if(!p||p.depth>105||p.x<-100||p.x>W+100||p.y<-70||p.y>H+70)continue;let len=Math.hypot(r.tx,r.tz,r.ty),q=project(r.x+r.tx/len*.6,r.y+r.ty/len*.6,r.z+r.tz/len*.6);if(!q)continue;let dx=q.x-p.x,dy=q.y-p.y,foreshorten=Math.min(1,Math.hypot(dx,dy)/(p.k*.6));if(foreshorten<.18)continue;let hh=Math.min(65,p.k*.36),w=hh*r.img.width/r.img.height*Math.max(.25,foreshorten);if(hh<2.5)continue;let angle=Math.atan2(dy,dx),reverse=Math.abs(angle)>Math.PI/2;if(reverse)angle+=Math.PI;visible.push({r,p,w,hh,angle,reverse})}for(const label of sentenceLabels.values()){for(const v of projectSentence(label))visible.push(v)}visible.sort((a,b)=>b.p.depth-a.p.depth);let face=project(8,4.1,35),drawn=false;
 function drawFace(){
  if(drawn)return;drawn=true;
  if(!face||!portrait.naturalWidth)return;
@@ -159,7 +159,7 @@ function drawFace(){
  }
  ctx.closePath();ctx.clip();ctx.drawImage(portrait,113,84,509,391,left,top,w,h);ctx.restore();
 }
-for(const {r,p,w,hh,angle,sentence,sourceStart,sourceEnd} of visible){if(face&&p.depth<face.depth)drawFace();const key=r.key,highlight=hover===key||savedSlot===key,img=highlight?r.hi:r.img;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);if(sentence){ctx.drawImage(img,sourceStart*img.width,0,(sourceEnd-sourceStart)*img.width,img.height,-w/2,-hh/2,w,hh)}else{ctx.drawImage(img,-w/2,-hh/2,w,hh)}ctx.restore();targets.push({key,id:-1,x:p.x,y:p.y,w,hh,theta:angle})}if(!drawn)drawFace();updateSky(visible,face);dirty=false}
+for(const {r,p,w,hh,angle,glyph,hitWidth} of visible){if(face&&p.depth<face.depth)drawFace();const key=r.key,highlight=hover===key||savedSlot===key;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);if(glyph){ctx.scale(w/glyph.advance,hh/78);ctx.font=recordFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=highlight?'#ffffff':'#dcf78a';ctx.fillText(glyph.text,0,0)}else{ctx.drawImage(highlight?r.hi:r.img,-w/2,-hh/2,w,hh)}ctx.restore();targets.push({key,id:-1,x:p.x,y:p.y,w:Math.min(150,hitWidth||w),hh,theta:angle})}if(!drawn)drawFace();updateSky(visible,face);dirty=false}
 function hit(x,y){for(let i=targets.length-1;i>=0;i--){let t=targets[i],dx=x-t.x,dy=y-t.y,co=Math.cos(t.theta),si=Math.sin(t.theta);if(Math.abs(dx*co+dy*si)<t.w/2&&Math.abs(-dx*si+dy*co)<t.hh/2)return t}return null}
 function loop(){if(dirty)render();requestAnimationFrame(loop)}loop();
 canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(drag.moved){yaw-=(e.clientX-drag.lastX)*.005;pitch=Math.max(-1.15,Math.min(1.15,pitch+(e.clientY-drag.lastY)*.004));dirty=true}drag.lastX=e.clientX;drag.lastY=e.clientY}else{let t=hit(e.clientX,e.clientY),k=t?.key;if(k!==hover){hover=k;dirty=true}canvas.style.cursor=t?'pointer':'grab'}};canvas.onpointerup=e=>{if(drag&&!drag.moved){let t=hit(e.clientX,e.clientY);if(t)readRecord(t.key)}drag=null};canvas.onpointercancel=()=>drag=null;function move(d){cx+=Math.sin(yaw)*d;cz+=Math.cos(yaw)*d;cx=Math.max(-58,Math.min(58,cx));cz=Math.max(-44,Math.min(58,cz));cy=Math.max(5.7,terrain(cx,cz)+2.2);dirty=true}canvas.onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY)*Math.min(2.5,Math.max(.1,Math.abs(e.deltaY)*.015)))};addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(e.key==='ArrowUp'||e.key==='w')move(1.8);else if(e.key==='ArrowDown'||e.key==='s')move(-1.8);else if(e.key==='ArrowLeft'||e.key==='a'){yaw-=.12;dirty=true}else if(e.key==='ArrowRight'||e.key==='d'){yaw+=.12;dirty=true}else return;e.preventDefault()});document.getElementById('reset').onclick=()=>{cx=0;cz=-18;yaw=0;pitch=.035;cy=5.7;dirty=true};
@@ -213,7 +213,7 @@ async function fillMedia(row,editor,notice,uploaded){
 }
 
 
-const pieceWidth=358,recordFont='600 64px Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif';
+const pieceWidth=358,recordFont='500 64px Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif';
 function sentenceText(title){return title.trim().replace(/\s+/g,' ')}
 function neededSpan(title){
  const c=document.createElement('canvas'),g=c.getContext('2d');g.font=recordFont;
@@ -273,11 +273,15 @@ function planPlacement(slot,parentSlot,desired,existing=false){
  }
  return null;
 }
-function sentenceSprite(title,span,color){
- const full=document.createElement('canvas');full.width=span*pieceWidth;full.height=78;
- const g=full.getContext('2d');g.font=recordFont;g.textBaseline='middle';g.fillStyle=color;
- g.fillText(sentenceText(title),15,39,full.width-30);
- return full;
+function sentenceGlyphs(title,span){
+ const text=sentenceText(title),width=span*pieceWidth;
+ const g=document.createElement('canvas').getContext('2d');g.font=recordFont;
+ const chars=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(text)].map(v=>v.segment):Array.from(text);
+ const advances=chars.map(ch=>Math.max(1,g.measureText(ch).width)),total=advances.reduce((a,b)=>a+b,0);
+ const scale=Math.min(1,(width-30)/Math.max(1,total));
+ let cursor=(width-total*scale)/2;
+ const glyphs=chars.map((text,i)=>{const advance=advances[i],center=cursor+advance*scale/2;cursor+=advance*scale;return {text,advance,center,blank:/^\s+$/u.test(text)}});
+ return {width,glyphs};
 }
 function applyRecords(items){
  const next=new Map(items.filter(r=>r&&rowByKey.has(r.slot)).map(r=>[r.slot,r]));
@@ -292,10 +296,10 @@ function applyRecords(items){
    const keys=slotKeys(k,span);
    span=0;for(const q of keys){if(!rowByKey.has(q)||(occupied.has(q)&&occupied.get(q)!==k))break;span++}
    if(!span)continue;
-   const normal=sentenceSprite(v.title,span,'#dcf78a'),hi=sentenceSprite(v.title,span,'#ffffff');
+   const layout=sentenceGlyphs(v.title,span);
    const members=slotKeys(k,span).map(q=>rowByKey.get(q));
    members.forEach(row=>{occupied.set(row.key,k);row.anchor=k});
-   sentenceLabels.set(k,{key:k,members,img:normal,hi});
+   sentenceLabels.set(k,{key:k,members,...layout});
   }
  }
  recordMap.clear();for(const [key,r] of next)recordMap.set(key,r);dirty=true;
