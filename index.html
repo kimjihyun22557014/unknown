@@ -47,6 +47,7 @@ footer{justify-content:flex-end}
    function quad(a,b,c,d){tri(a,b,c);tri(a,c,d)}
    function point(r,a,y){return [r*Math.cos(a),y,r*Math.sin(a)]}
    function tubePath(path,r,segments=16){
+    if(cfg.simple)segments=Math.max(8,Math.round(segments*.65));
     const first=v.length/6;
     for(let i=0;i<path.length;i++){
      const p=path[i],prev=path[Math.max(0,i-1)],next=path[Math.min(path.length-1,i+1)],t=unit(next.map((x,j)=>x-prev[j]));
@@ -58,7 +59,7 @@ footer{justify-content:flex-end}
    }
    const footing=cfg.ground(0,0);
    tubePath([[0,Math.min(-.25,footing-.25),0],[0,N*h,0]],.52,32);
-   function tread(a,b,y,depth,segments=6){
+   function tread(a,b,y,depth,segments=cfg.simple?4:6){
     const bevel=.055,angleInset=.018;
     const levels=[
      {y:y-depth,ri:inner+bevel,ro:R-bevel,a:a+angleInset,b:b-angleInset},
@@ -74,10 +75,11 @@ footer{justify-content:flex-end}
    for(let i=0;i<N;i++)tread(a0+i*da,a0+(i+1)*da,(i+1)*h,h+.045);
    // Generous top landing, flush with the final tread.
    const landingEnd=a0+cfg.turn+da*3.2;
-   tread(a0+cfg.turn,landingEnd,N*h,.36,18);
+   tread(a0+cfg.turn,landingEnd,N*h,.36,cfg.simple?10:18);
    const railR=R-.12,railH=1.12;
    const rail=[];
-   for(let i=0;i<=N*6;i++){const u=i/6,a=a0+da*u,y=Math.min(N,u+1)*h;rail.push(point(railR,a,y+railH))}
+   const railResolution=cfg.simple?3:6;
+   for(let i=0;i<=N*railResolution;i++){const u=i/railResolution,a=a0+da*u,y=Math.min(N,u+1)*h;rail.push(point(railR,a,y+railH))}
    for(let j=1;j<=24;j++)rail.push(point(railR,a0+cfg.turn+(landingEnd-a0-cfg.turn)*j/24,N*h+railH));
    tubePath(rail,.085,16);
    for(let i=0;i<N;i+=2){const a=a0+da*(i+.20),y=(i+1)*h;tubePath([point(railR,a,y-.02),point(railR,a,Math.min(N,i+1.2)*h+railH)],.043,12)}
@@ -499,9 +501,9 @@ function playUpdate(now){
   const a=p.id*2.4,t0=reducedSky?0:t;
   if(p.state==='float'){p.center=[p.home[0]+Math.sin(t0*.13+a)*1.9,p.home[1]+Math.sin(t0*.21+a)*1.1,p.home[2]+Math.cos(t0*.12+a)*1.6];p.ry=a+t0*.11;p.rx=.18*Math.sin(t0*.18+a);p.rz=.27*Math.sin(t0*.14+a)}
   if(p.state==='held'){
-   const d=3.4,side=.72;
+   const d=5.4,side=1.12;
    const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
-   p.center=[cx+forward[0]*d+Math.cos(yaw)*side,cy+forward[1]*d-.68,cz+forward[2]*d-Math.sin(yaw)*side];p.ry=yaw;p.rx=-.20;p.rz=-.16;
+   p.center=[cx+forward[0]*d+Math.cos(yaw)*side,cy+forward[1]*d-.96,cz+forward[2]*d-Math.sin(yaw)*side];p.ry=yaw;p.rx=-.20;p.rz=-.16;
   }
    if(p.state==='fall'&&p.center){
     // Substeps keep impacts stable even when a fast throw crosses several treads.
@@ -566,7 +568,7 @@ function stairHit(x,y){
  // Canvas fallback uses the same staircase mesh and pillow atlas if WebGL is unavailable.
  let fallbackStair=null;
  function drawWorldFallback(g,extras){
-  if(!fallbackStair)fallbackStair=buildStairMesh(stair,(v,idx)=>{
+  if(!fallbackStair)fallbackStair=buildStairMesh({...stair,simple:true},(v,idx)=>{
    const pos=[],faces=[];
    for(let i=0;i<v.length;i+=6)pos.push([v[i]+stair.x,v[i+1]+stair.base,v[i+2]+stair.z,v[i+3],v[i+4],v[i+5]]);
    for(let i=0;i<idx.length;i+=3){
@@ -611,7 +613,7 @@ function stairHit(x,y){
    if(o.p){const {p,q,size}=o,k=p.id%6,sw=pillowAtlas.naturalWidth/3,sh=pillowAtlas.naturalHeight/2;
     g.save();g.translate(q.x,q.y);g.rotate(p.rz);g.scale(.89+.11*Math.abs(Math.cos(p.ry-yaw)),1);
     g.drawImage(pillowAtlas,(k%3)*sw,Math.floor(k/3)*sh,sw,sh,-size/2,-size/2,size,size);g.restore();
-   }else{g.fillStyle=o.color;g.beginPath();g.moveTo(...o.pts[0]);for(let j=1;j<o.pts.length;j++)g.lineTo(...o.pts[j]);g.closePath();g.fill();}
+   }else{g.fillStyle=o.color;g.beginPath();g.moveTo(...o.pts[0]);for(let j=1;j<o.pts.length;j++)g.lineTo(...o.pts[j]);g.closePath();g.fill();g.strokeStyle=o.color;g.lineWidth=.8;g.stroke();}
   }
  }
 function drawWorldObjects(g,extras){
@@ -693,7 +695,7 @@ function animateSky(now){
 }
 let lastSkyFrame=-Infinity;
  function loop(now=0){
-  const dt=stairMotionLast===null?0:Math.min(.05,Math.max(0,(now-stairMotionLast)/1000));stairMotionLast=now;
+  const dt=stairMotionLast===null?0:Math.min(.10,Math.max(0,(now-stairMotionLast)/1000));stairMotionLast=now;
   if(approach&&stairProgress===null){
    const first=stairPoint(0),p=approachStage?first:(approachWaypoints[0]||entryPoint()),dx=p.x-cx,dz=p.z-cz,dist=Math.hypot(dx,dz);
    if(dist<.08){
