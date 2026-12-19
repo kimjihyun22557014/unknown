@@ -1047,10 +1047,27 @@ function initCreamArt(){
   return {surface,x,y,w,h};
  }
  const hand=piece(830,52,1218,1020,false);
- // The last portion of the painted forearm softly dissolves into infinite blue.
- const hg=hand.surface.getContext("2d"),fade=hg.createLinearGradient(hand.w-285,0,hand.w-8,0);
- fade.addColorStop(0,"rgba(0,0,0,1)");fade.addColorStop(.24,"rgba(0,0,0,.91)");fade.addColorStop(.60,"rgba(0,0,0,.40)");fade.addColorStop(.87,"rgba(0,0,0,.045)");fade.addColorStop(1,"rgba(0,0,0,0)");
- hg.setTransform(1,0,0,1,0,0);hg.globalCompositeOperation="destination-in";hg.fillStyle=fade;hg.fillRect(0,0,hand.w,hand.h);hg.globalCompositeOperation="source-over";
+ // Break the edge into fixed pastel strokes in the painting's own coordinates.
+ const hg=hand.surface.getContext('2d'),span=510;
+ const edge=hg.getImageData(hand.w-span,0,span,hand.h),pixels=edge.data;
+ const hash=(x,y)=>{
+  let n=Math.imul(x,374761393)+Math.imul(y,668265263);
+  n=Math.imul(n^(n>>>13),1274126177);
+  return ((n^(n>>>16))>>>0)/4294967296;
+ };
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ function tooth(x,y){
+  const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);
+  return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v;
+ }
+ for(let j=0;j<hand.h;j++)for(let i=0;i<span;i++){
+  const k=(j*span+i)*4+3;if(!pixels[k])continue;
+  const t=i/(span-1),row=j+.042*i+5*Math.sin(i*.014+j*.027);
+  const stroke=.51*tooth(i/112,row/24)+.31*tooth(i/49,row/4)+.18*hash(i,j);
+  const cut=.64+1.16*(stroke-.5);
+  pixels[k]*=(1-smooth((t-cut+.14)/.28))*(1-smooth((t-.38)/.62));
+ }
+ hg.putImageData(edge,hand.w-span,0);
  // Bake the curved forearm in one continuous texture; no visible slice seams.
  const bent=document.createElement("canvas");bent.width=hand.w;bent.height=hand.h+300;const bg=bent.getContext("2d"),split=1300-hand.x,rest=hand.w-split;
  for(let x=0;x<hand.w;x++){const u=Math.max(0,(x-split)/rest),dy=Math.round(300-300*Math.pow(u,1.6));bg.drawImage(hand.surface,x,0,1,hand.h,x,dy,1,hand.h)}
@@ -1101,11 +1118,11 @@ function creamDollop(g,site,p,opacity=1){
 function creamHandPlacement(now){
  const m=creamMotion(now),v=creamProjectedSite(m);
  if(!v)return null;
- const scale=v.scale,tipX=920,tipY=1050,baseY=1326;
- const x=v.q.x+(m.moving?0:Math.sin(m.growth*Math.PI*4)*6*scale);
+ const scale=v.scale*1.25,tipX=920,tipY=1050,baseY=1326;
+ const x=v.q.x+(m.moving?0:Math.sin(m.growth*Math.PI*4)*6*v.scale);
  // As the pile grows, the hand rises above it. Between dollops it lifts,
  // slides across the ground, then descends to the next empty spot.
- const y=v.q.y-((baseY-tipY)*Math.max(.045,m.level))*scale-m.lift*v.q.k;
+ const y=v.q.y-((baseY-tipY)*Math.max(.045,m.level))*v.scale-m.lift*v.q.k;
  const left=x+(830-tipX)*scale,top=y+(52-tipY)*scale;
  const naturalRight=x+(2048-tipX)*scale;
  // Preserve the illustration's own proportions, independent of screen edges.
