@@ -88,7 +88,7 @@ header{z-index:9;align-items:flex-start}
 #play-controls.sky-fallback{background:#1008a0;outline:6px solid #1008a0}
 @media(max-width:700px){#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{max-width:calc(100vw - 26px);gap:7px}#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:13px}#play-controls[data-mode="climb"] button,#play-controls[data-mode="approach"] button{font-size:12px;padding:6px 8px}}
 
-</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><div id="play-controls"><button id="top-action" type="button" hidden>전망대로 순간이동 ↑</button><button id="stair-action" type="button" hidden>계단으로 이동</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-illustrated.js?v=1"></script><script src="./illustrated-portrait.js?v=1"></script><script src="./cream-hand-art.js?v=1"></script><script>
+</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><div id="play-controls"><button id="top-action" type="button" hidden>전망대로 순간이동 ↑</button><button id="stair-action" type="button" hidden>계단으로 이동</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-illustrated.js?v=1"></script><script src="./illustrated-portrait.js?v=1"></script><script src="./cream-hand-art.js?v=1"></script><script src="./ceiling-cake-art.js?v=1"></script><script>
 /* World objects: a solid staircase and textured pillows. */
   // Solid, gently rounded treads with a continuous smooth helical handrail.
   function buildStairMesh(cfg,makeMesh){
@@ -321,7 +321,7 @@ function updateSkyLabels(now){
   for(const item of skyItems){item.el.style.opacity=0;item.el.style.visibility='hidden'}return;
  }
  const sizes=skyItems.map(({el})=>[el.offsetWidth,el.offsetHeight]);
- const stairCloudRects=[...stairCloudBounds(),...creamCloudBounds(now)];
+ const stairCloudRects=[...stairCloudBounds(),...creamCloudBounds(now),...cakeCloudBounds()];
  for(let j=0;j<skyItems.length;j++){
    const item=skyItems[j],el=item.el,p=projectSky(driftingSkyDirection(item,j,now)),[w,h]=sizes[j];
    if(!p){el.style.visibility='hidden';continue}
@@ -1024,7 +1024,7 @@ function drawRabbit(g,now){
 const creamHandImage=new Image();
 creamHandImage.src=window.CREAM_HAND_ART||'';
 const creamSites=[{x:18.2,z:-10.5},{x:18.5,z:-12.0},{x:18.8,z:-13.6}];
-const creamPeriod=4.1,creamSqueeze=2.65,creamUnit=.00465;
+const creamPeriod=4.1,creamSqueeze=2.65,creamUnit=.0068;
 let creamArt=null;
 const creamEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function initCreamArt(){
@@ -1059,7 +1059,7 @@ function creamMotion(now){
 function creamProjectedSite(site){
  const y=terrain(site.x,site.z)+.045,q=project(site.x,y,site.z);
  if(!q||q.depth<2||q.depth>105)return null;
- const scale=Math.min(.68,q.k*creamUnit);
+ const scale=Math.min(.94,q.k*creamUnit);
  return {q,y,scale,opacity:Math.min(1,Math.max(0,(q.depth-2)/3))};
 }
 function creamGroundCut(g,x,z,y,topHeight,q,scale){
@@ -1096,14 +1096,12 @@ function creamHandPlacement(now){
  const y=v.q.y-((baseY-tipY)*Math.max(.045,m.level))*scale-m.lift*v.q.k;
  const left=x+(830-tipX)*scale,top=y+(52-tipY)*scale;
  const naturalRight=x+(2048-tipX)*scale;
- // The surreal arm always enters from beyond the right-hand screen edge.
- // Keep the hand and nozzle anchored to the cream; only the far forearm extends.
- // Once the hand leaves the view to the left, retire the entire object instead
- // of leaving a disconnected strip across the landscape.
- const right=Math.max(naturalRight,W+3);
- if(x+250*scale<=0||left>W||y<0||top>H)return null;
- const exitOpacity=creamEase((x+250*scale)/Math.max(1,180*scale));
- return {m,v,x,y,scale,left,top,right,naturalRight,exitOpacity,w:right-left,h:y-top+25*scale};
+ // Preserve the illustration's own proportions, independent of screen edges.
+ // The end is anchored to a small curved opening in the blue wall rather than
+ // stretching across the view. The opening is attached to the arm artwork.
+ const right=naturalRight;
+ if(right+82*scale<0||left>W||y<0||top>H)return null;
+ return {m,v,x,y,scale,left,top,right,naturalRight,w:right-left,h:y-top+25*scale};
 }
 function creamCloudBounds(now){
  if(!creamHandImage.complete||!creamHandImage.naturalWidth)return [];
@@ -1128,17 +1126,165 @@ function drawCreamHand(g,now){
  beads.sort((a,b)=>(creamProjectedSite(b.site)?.q.depth||0)-(creamProjectedSite(a.site)?.q.depth||0));
  for(const d of beads)creamDollop(g,d.site,d.p,d.opacity);
  const p=creamHandPlacement(now);if(!p)return;
- const {v,x,y,scale,right,exitOpacity}=p,{hand,tipX,tipY}=creamArt;
+ const {v,x,y,scale,right}=p,{hand,tipX,tipY}=creamArt;
  const left=x+(hand.x-tipX)*scale,top=y+(hand.y-tipY)*scale;
  if(rabbitOccluded(m.x,v.y+7,m.z))return;
- g.save();g.globalAlpha=v.opacity*exitOpacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.save();g.globalAlpha=v.opacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ // A shallow, blue-on-blue wall opening surrounds the inserted end.
+ // Its right edge is the wall surface, not an artificial fading arm.
+ const armBend=-300,holeX=right-64*scale,holeY=y+(756-tipY+armBend)*scale,rx=103*scale,ry=200*scale;
+ g.fillStyle='#0b057f';g.strokeStyle='#251db1';g.lineWidth=Math.max(.7,3.2*scale);
+ g.beginPath();g.ellipse(holeX,holeY,rx,ry,-.035,0,Math.PI*2);g.fill();g.stroke();
+ g.save();g.beginPath();g.moveTo(left-5,top-5);g.lineTo(holeX,top-5);
+ g.lineTo(holeX,holeY-ry);g.bezierCurveTo(holeX+rx*.63,holeY-ry*.55,holeX+rx*.63,holeY+ry*.55,holeX,holeY+ry);
+ g.lineTo(holeX,y+35*scale);g.lineTo(left-5,y+35*scale);g.closePath();g.clip();
  // Gentle squeezing pulse: the fabric moves a few pixels while the nozzle
  // continues to touch the cream's top. Keep the artist's hand silhouette.
  const pressure=m.moving?0:Math.sin(m.growth*Math.PI*6)*.012;
- const split=1480-hand.x,firstW=split*scale*(1+pressure),rest=hand.w-split;
+ const split=1300-hand.x,firstW=split*scale*(1+pressure),rest=hand.w-split;
  g.drawImage(hand.surface,0,0,split,hand.h,left,top,firstW,hand.h*scale);
- g.drawImage(hand.surface,split,0,rest,hand.h,left+firstW,top,Math.max(1,right-left-firstW),hand.h*scale);
- g.restore();
+  // Bend the distal arm gradually instead of an abrupt joint or an elongated limb.
+ const N=20,tailW=right-left-firstW,offset=j=>armBend*scale*Math.pow(j/N,1.6);
+ for(let j=0;j<N;j++){const xx=left+firstW+tailW*j/N,ww=tailW/N,d0=offset(j),d1=offset(j+1),shear=(d1-d0)/ww;g.save();g.transform(1,shear,0,1,0,d0-shear*xx);g.drawImage(hand.surface,split+rest*j/N,0,rest/N,hand.h,xx,top,ww+.35,hand.h*scale);g.restore()}
+ g.restore();g.restore();
+}
+
+// The painting is mounted on a real horizontal plane above the landscape.
+// Looking up reveals the cake; looking around changes its perspective.
+const cakeImage=new Image();
+cakeImage.src=window.CEILING_CAKE_ART||'';
+const cakePlane={x:0,y:47,z:-11,unit:.025,ox:1024,oy:724};
+const cakeCrop={x:300,y:0,w:1440,h:1447};
+const cakeFlameDefs=[
+ [609,230,78,111,668,325], [990,52,112,132,1028,174],
+ [1340,176,111,125,1365,286], [1498,480,112,75,1512,535],
+ [1367,801,98,78,1381,826], [951,989,56,81,981,1001],
+ [632,845,69,76,686,864], [444,669,77,57,511,697]
+];
+let cakeArt=null,cakeRenderer=null;
+function cakeCanvas(w,h){const cn=document.createElement('canvas');cn.width=w;cn.height=h;return cn}
+function cakeWorld(x,y){return {x:cakePlane.x+(x-cakePlane.ox)*cakePlane.unit,y:cakePlane.y,z:cakePlane.z+(y-cakePlane.oy)*cakePlane.unit}}
+function initCakeArt(){
+ if(cakeArt||!cakeImage.complete||!cakeImage.naturalWidth)return;
+ const {x,y,w,h}=cakeCrop,base=cakeCanvas(w,h),g=base.getContext('2d',{willReadFrequently:true});
+ g.drawImage(cakeImage,-x,-y);
+ const flames=[];
+ for(const [sx,sy,sw,sh,px,py] of cakeFlameDefs){
+  const part=cakeCanvas(sw,sh),pg=part.getContext('2d'),pixels=g.getImageData(sx-x,sy-y,sw,sh),src=pixels.data,mask=pg.createImageData(sw,sh),dst=mask.data;
+  let count=0;
+  for(let k=0;k<src.length;k+=4){
+   const r=src[k],gg=src[k+1],b=src[k+2];
+   // Separate the actual painted red flames; keep the striped candle, wick,
+   // purple frosting and the warm cake sponge in the stationary base.
+   if(src[k+3]&&r>45&&r>gg*1.5+14&&r>b*1.25+8){
+    dst.set(src.subarray(k,k+4),k);src[k+3]=0;count++;
+   }
+  }
+  if(count){g.putImageData(pixels,sx-x,sy-y);pg.putImageData(mask,0,0);flames.push({part,sx:sx-x,sy:sy-y,px:px-x,py:py-y,w:sw,h:sh})}
+ }
+ // Reuse a section of the artist's cream texture for the falling droplets.
+ const drop=cakeCanvas(126,160),dg=drop.getContext('2d');
+ dg.beginPath();dg.moveTo(62,2);dg.bezierCurveTo(82,32,114,66,117,103);dg.bezierCurveTo(120,134,99,153,65,157);dg.bezierCurveTo(29,158,7,137,9,110);dg.bezierCurveTo(9,78,40,36,62,2);dg.closePath();dg.clip();
+ dg.drawImage(cakeImage,1005,1011,118,151,0,0,126,160);
+ const texture=cakeCanvas(w,h),tg=texture.getContext('2d');tg.drawImage(base,0,0);
+ cakeArt={base,texture,tg,flames,drop};
+}
+function cakeFlameFrame(t){
+ const {base,texture,tg:g,flames}=cakeArt;g.clearRect(0,0,texture.width,texture.height);g.drawImage(base,0,0);
+ flames.forEach((f,i)=>{
+  const angle=reducedSky?0:.10*Math.sin(t*5.4+i*2.1)+.045*Math.sin(t*9.7+i*1.6);
+  const pulse=reducedSky?1:1+.065*Math.sin(t*7.5+i*2.8);
+  g.save();g.translate(f.px,f.py);g.rotate(angle);g.scale(pulse,1/pulse);g.drawImage(f.part,f.sx-f.px,f.sy-f.py);g.restore();
+ });
+}
+function cakePlanePoints(){
+ const a=cakeWorld(cakeCrop.x,cakeCrop.y),b=cakeWorld(cakeCrop.x+cakeCrop.w,cakeCrop.y),d=cakeWorld(cakeCrop.x,cakeCrop.y+cakeCrop.h),e=cakeWorld(cakeCrop.x+cakeCrop.w,cakeCrop.y+cakeCrop.h);
+ return [a,b,d,e];
+}
+function cakeVisibility(){
+ if(cy>=cakePlane.y)return null;
+ const corners=cakePlanePoints(),projected=corners.map(p=>project(p.x,p.y,p.z));
+ // A ceiling patch cannot enter the normal forward-facing composition unless
+ // the observer actually looks toward it. Test the whole projected quadrilateral.
+ const pts=projected.filter(Boolean);if(!pts.length)return null;
+ let l=Math.min(...pts.map(p=>p.x)),r=Math.max(...pts.map(p=>p.x)),t=Math.min(...pts.map(p=>p.y)),b=Math.max(...pts.map(p=>p.y));
+ if(pts.length<4){if(pitch<.10)return null;return{x:0,y:0,w:W,h:H}}
+ if(r<0||l>W||b<0||t>H)return null;
+ return {x:l,y:t,w:r-l,h:b-t};
+}
+function cakeCloudBounds(){const q=cakeVisibility();return q?[q]:[]}
+// Perspective-correct projection of the textured ceiling quad. The artwork is
+// never bill-boarded to the viewer, and turning around does not move the cake.
+function makeCakeRenderer(){
+ const cv=cakeCanvas(1,1),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:true});if(!gl)return null;
+ const vs='attribute vec3 pos;attribute vec2 uv;uniform vec3 eye;uniform vec4 view;uniform vec2 proj;varying vec2 v;void main(){vec3 d=pos-eye;float x=d.x*view.x-d.z*view.y,z=d.x*view.y+d.z*view.x,y=d.y*view.z-z*view.w,depth=z*view.z+d.y*view.w;gl_Position=vec4(x*proj.x,y*proj.y+0.14*depth,depth-0.6,depth);v=uv;}';
+ const fs='precision mediump float;uniform sampler2D image;varying vec2 v;void main(){gl_FragColor=texture2D(image,v);}';
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const pts=cakePlanePoints();
+ const verts=[];for(const i of [0,1,2,2,1,3]){const p=pts[i];verts.push(p.x,p.y,p.z,i%2,Math.floor(i/2))}
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+ gl.useProgram(pg);
+ for(const [name,len,offset] of [['pos',3,0],['uv',2,12]]){const a=gl.getAttribLocation(pg,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,len,gl.FLOAT,false,20,offset)}
+ const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const u={};for(const k of ['eye','view','proj','image'])u[k]=gl.getUniformLocation(pg,k);
+ return {cv,draw(texture){
+  const w=Math.round(W*D),h=Math.round(H*D);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(pg);gl.uniform3f(u.eye,cx,cy,cz);gl.uniform4f(u.view,c,ss,cp,sp);gl.uniform2f(u.proj,2*focal/W,2*focal/H);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);gl.uniform1i(u.image,0);gl.drawArrays(gl.TRIANGLES,0,6);
+ }};
+}
+// Canvas-only fallback: locally affine triangles approximate the same plane.
+function drawCakeFallback(g,texture){
+ const N=12,M=12,sw=texture.width/N,sh=texture.height/M,pts=[];
+ for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const p=cakeWorld(cakeCrop.x+i*sw,cakeCrop.y+j*sh);pts.push(project(p.x,p.y,p.z))}
+ function tri(a,b,d,ax,ay,bx,by,dx,dy){
+  if(!a||!b||!d)return;
+  if(Math.max(a.x,b.x,d.x)<0||Math.min(a.x,b.x,d.x)>W||Math.max(a.y,b.y,d.y)<0||Math.min(a.y,b.y,d.y)>H)return;
+  const den=(bx-ax)*(dy-ay)-(by-ay)*(dx-ax);
+  const m11=((b.x-a.x)*(dy-ay)-(d.x-a.x)*(by-ay))/den,m21=((d.x-a.x)*(bx-ax)-(b.x-a.x)*(dx-ax))/den;
+  const m12=((b.y-a.y)*(dy-ay)-(d.y-a.y)*(by-ay))/den,m22=((d.y-a.y)*(bx-ax)-(b.y-a.y)*(dx-ax))/den;
+  g.save();g.beginPath();const mx=(a.x+b.x+d.x)/3,my=(a.y+b.y+d.y)/3;
+  for(const [i,p] of [a,b,d].entries()){const l=Math.hypot(p.x-mx,p.y-my)||1;const px=p.x+(p.x-mx)/l*.65,py=p.y+(p.y-my)/l*.65;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.clip();
+  g.transform(m11,m12,m21,m22,a.x-m11*ax-m21*ay,a.y-m12*ax-m22*ay);
+  const minX=Math.max(0,Math.min(ax,bx,dx)),minY=Math.max(0,Math.min(ay,by,dy)),maxX=Math.min(texture.width,Math.max(ax,bx,dx)),maxY=Math.min(texture.height,Math.max(ay,by,dy));
+  if(maxX>minX&&maxY>minY)g.drawImage(texture,minX,minY,maxX-minX,maxY-minY,minX,minY,maxX-minX,maxY-minY);
+  g.restore();
+ }
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=j*(N+1)+i,a=pts[k],b=pts[k+1],d=pts[k+N+1],e=pts[k+N+2],x=i*sw,y=j*sh;tri(a,b,d,x,y,x+sw,y,x,y+sh);tri(d,b,e,x,y+sh,x+sw,y,x+sw,y+sh)}
+}
+const cakeDripSites=[[1090,1360],[1345,1418],[855,1160],[570,990],[1535,690],[475,570]];
+function cakeDropState(i,t){
+ const source=cakeWorld(...cakeDripSites[i]),phase=(t+i*1.67)%(7.9+i*.29),land=terrain(source.x,source.z)+.10,fall=3.7+i*.09;
+ if(phase<.70)return {...source,y:source.y-.25,size:.18+.85*phase/.7,progress:0,kind:'grow',opacity:1};
+ if(phase<.7+fall){const p=(phase-.7)/fall;return {...source,y:source.y-(source.y-land)*p*p,size:.70+.25*Math.sin(p*Math.PI),progress:p,kind:'fall',opacity:1}}
+ const p=(phase-.7-fall)/1.7;if(p>=1)return null;
+ return {...source,y:land,size:.9,progress:p,kind:'splat',opacity:Math.min(1,(1-p)*2.5)};
+}
+function drawCakeDrips(g,t){
+ if(reducedSky)return;
+ for(let i=0;i<cakeDripSites.length;i++){
+  const d=cakeDropState(i,t);if(!d)continue;const q=project(d.x,d.y,d.z);
+  if(!q||q.x<-80||q.x>W+80||q.y<-80||q.y>H+80||rabbitOccluded(d.x,d.y+.06,d.z))continue;
+  const size=Math.min(110,q.k*d.size),splat=d.kind==='splat',h=splat?size*.28:size*(d.kind==='fall'?1.22:1),w=splat?size*(1.1+d.progress*.55):size*.76;
+  g.save();g.globalAlpha=d.opacity;
+  if(splat){g.fillStyle='rgba(12,7,86,.23)';g.beginPath();g.ellipse(q.x,q.y,w*.52,h*.32,0,0,Math.PI*2);g.fill()}
+  g.drawImage(cakeArt.drop,q.x-w/2,q.y-(splat?h*.7:h*.5),w,h);g.restore();
+ }
+}
+function drawCeilingCake(g,now){
+ initCakeArt();if(!cakeArt)return;
+ const t=reducedSky?0:now/1000;
+ if(cakeVisibility()){
+  cakeFlameFrame(t);
+  if(cakeRenderer===null){try{cakeRenderer=makeCakeRenderer()||false}catch(err){cakeRenderer=false}}
+  if(cakeRenderer&&cakeRenderer.cv){cakeRenderer.draw(cakeArt.texture);g.drawImage(cakeRenderer.cv,0,0,W,H)}
+  else drawCakeFallback(g,cakeArt.texture);
+ }
+ drawCakeDrips(g,t);
 }
 
 function drawStairGuideBubble(g){
@@ -1202,6 +1348,7 @@ function animateSky(now){
    drawCelestial(g,v,p,size,pulse,Math.sin(t*.23+v.phase)*.16);
   }
  }
+ drawCeilingCake(g,now);
  const extras=playUpdate(now);
  // Ground rabbit is composited before the stair, so railings cannot be overpainted by it.
  drawCreamHand(g,now);
@@ -1276,8 +1423,8 @@ let lastSkyFrame=-Infinity;
    if(drag.pillow&&travel>9&&!heldPillow)pickPillow(drag.pillow,e.clientX,e.clientY);
    if(drag.moved&&heldPillow){
     // Slow drags pan while holding; quick flicks are distinguished on release.
-    if(drag.heldOnDown&&heldAim&&speed<950){heldAim.yaw-=dx*.0035;heldAim.pitch=clamp(heldAim.pitch+dy*.0028,-1.15,1.15)}
-   }else if(drag.moved&&!heldPillow){yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-1.15,1.15);dirty=true}
+    if(drag.heldOnDown&&heldAim&&speed<950){heldAim.yaw-=dx*.0035;heldAim.pitch=clamp(heldAim.pitch+dy*.0028,-1.15,1.54)}
+   }else if(drag.moved&&!heldPillow){yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-1.15,1.54);dirty=true}
    drag.lastX=e.clientX;drag.lastY=e.clientY;
   }else{let t=hit(e.clientX,e.clientY),k=t?.key;if(k!==hover){hover=k;dirty=true}canvas.style.cursor=heldPillow?'crosshair':t||pillowAt(e.clientX,e.clientY)?'pointer':'grab'}
  };
