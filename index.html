@@ -1186,7 +1186,7 @@ function initCakeArt(){
  const drop=cakeCanvas(126,160),dg=drop.getContext('2d');
  dg.beginPath();dg.moveTo(62,2);dg.bezierCurveTo(82,32,114,66,117,103);dg.bezierCurveTo(120,134,99,153,65,157);dg.bezierCurveTo(29,158,7,137,9,110);dg.bezierCurveTo(9,78,40,36,62,2);dg.closePath();dg.clip();
  dg.drawImage(cakeImage,1005,1011,118,151,0,0,126,160);
- const texture=cakeCanvas(w,h),tg=texture.getContext('2d');tg.drawImage(base,0,0);
+ const texture=cakeCanvas(w,h),tg=texture.getContext('2d',{willReadFrequently:true});tg.drawImage(base,0,0);
  cakeArt={base,texture,tg,flames,drop};
 }
 function cakeFlameFrame(t){
@@ -1237,24 +1237,36 @@ function makeCakeRenderer(){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);gl.uniform1i(u.image,0);gl.drawArrays(gl.TRIANGLES,0,6);
  }};
 }
-// Canvas-only fallback: locally affine triangles approximate the same plane.
+// Canvas fallback uses an inverse ray-to-plane map. Each destination pixel
+// samples the original artwork once, avoiding all mesh seams or grid lines.
+let cakeSoftware=null;
 function drawCakeFallback(g,texture){
- const N=12,M=12,sw=texture.width/N,sh=texture.height/M,pts=[];
- for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const p=cakeWorld(cakeCrop.x+i*sw,cakeCrop.y+j*sh);pts.push(project(p.x,p.y,p.z))}
- function tri(a,b,d,ax,ay,bx,by,dx,dy){
-  if(!a||!b||!d)return;
-  if(Math.max(a.x,b.x,d.x)<0||Math.min(a.x,b.x,d.x)>W||Math.max(a.y,b.y,d.y)<0||Math.min(a.y,b.y,d.y)>H)return;
-  const den=(bx-ax)*(dy-ay)-(by-ay)*(dx-ax);
-  const m11=((b.x-a.x)*(dy-ay)-(d.x-a.x)*(by-ay))/den,m21=((d.x-a.x)*(bx-ax)-(b.x-a.x)*(dx-ax))/den;
-  const m12=((b.y-a.y)*(dy-ay)-(d.y-a.y)*(by-ay))/den,m22=((d.y-a.y)*(bx-ax)-(b.y-a.y)*(dx-ax))/den;
-  g.save();g.beginPath();const mx=(a.x+b.x+d.x)/3,my=(a.y+b.y+d.y)/3;
-  for(const [i,p] of [a,b,d].entries()){const l=Math.hypot(p.x-mx,p.y-my)||1;const px=p.x+(p.x-mx)/l*.65,py=p.y+(p.y-my)/l*.65;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.clip();
-  g.transform(m11,m12,m21,m22,a.x-m11*ax-m21*ay,a.y-m12*ax-m22*ay);
-  const minX=Math.max(0,Math.min(ax,bx,dx)),minY=Math.max(0,Math.min(ay,by,dy)),maxX=Math.min(texture.width,Math.max(ax,bx,dx)),maxY=Math.min(texture.height,Math.max(ay,by,dy));
-  if(maxX>minX&&maxY>minY)g.drawImage(texture,minX,minY,maxX-minX,maxY-minY,minX,minY,maxX-minX,maxY-minY);
-  g.restore();
+ const bounds=cakeVisibility();if(!bounds)return;
+ const l=Math.max(0,Math.floor(bounds.x)-2),r=Math.min(W,Math.ceil(bounds.x+bounds.w)+2),top=Math.max(0,Math.floor(bounds.y)-2),bot=Math.min(H,Math.ceil(bounds.y+bounds.h)+2);
+ if(r<=l||bot<=top)return;
+ const scale=Math.min(1,1100/Math.max(r-l,bot-top)),w=Math.max(1,Math.ceil((r-l)*scale)),h=Math.max(1,Math.ceil((bot-top)*scale));
+ if(!cakeSoftware||cakeSoftware.cv.width!==w||cakeSoftware.cv.height!==h){const cv=cakeCanvas(w,h),ctx=cv.getContext('2d');cakeSoftware={cv,ctx,out:ctx.createImageData(w,h)}}
+ const {cv,ctx,out}=cakeSoftware,src=cakeArt.tg.getImageData(0,0,texture.width,texture.height).data,dst=out.data,TW=texture.width,TH=texture.height,unit=cakePlane.unit;
+ dst.fill(0);
+ const dyStep=(bot-top)/h,dxStep=(r-l)/w,xStart=(l+dxStep*.5-W*.5)/focal,xInc=dxStep/focal,height=cakePlane.y-cy;
+ const xOrigin=(cx-cakePlane.x)/unit+cakePlane.ox-cakeCrop.x,zOrigin=(cz-cakePlane.z)/unit+cakePlane.oy-cakeCrop.y;
+ for(let j=0;j<h;j++){
+  const v=(H*.43-top-(j+.5)*dyStep)/focal,dy=sp+v*cp;
+  if(dy<=.001)continue;
+  const t=height/dy/unit,ix=t*c*xInc,iz=-t*ss*xInc;
+  let u=xOrigin+t*(ss*cp+xStart*c-v*ss*sp)-.5,sy=zOrigin+t*(c*cp-xStart*ss-v*c*sp)-.5;
+  for(let i=0;i<w;i++,u+=ix,sy+=iz){
+   if(u<0||sy<0||u>=TW-1||sy>=TH-1)continue;
+   const x0=u|0,y0=sy|0,du=u-x0,dv=sy-y0,k=(y0*TW+x0)*4,k1=k+4,k2=k+TW*4,k3=k2+4,di=(j*w+i)*4;
+   const a0=src[k+3],a1=src[k1+3],a2=src[k2+3],a3=src[k3+3];if(!(a0|a1|a2|a3))continue;
+   const p0=(1-du)*(1-dv)*a0,p1=du*(1-dv)*a1,p2=(1-du)*dv*a2,p3=du*dv*a3,alpha=p0+p1+p2+p3;if(alpha<.5)continue;
+   dst[di+3]=alpha;
+   if(a0===255&&a1===255&&a2===255&&a3===255){
+    for(let ch=0;ch<3;ch++)dst[di+ch]=((1-du)*src[k+ch]+du*src[k1+ch])*(1-dv)+((1-du)*src[k2+ch]+du*src[k3+ch])*dv;
+   }else for(let ch=0;ch<3;ch++)dst[di+ch]=(src[k+ch]*p0+src[k1+ch]*p1+src[k2+ch]*p2+src[k3+ch]*p3)/alpha;
+  }
  }
- for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=j*(N+1)+i,a=pts[k],b=pts[k+1],d=pts[k+N+1],e=pts[k+N+2],x=i*sw,y=j*sh;tri(a,b,d,x,y,x+sw,y,x,y+sh);tri(d,b,e,x,y+sh,x+sw,y,x+sw,y+sh)}
+ ctx.putImageData(out,0,0);g.drawImage(cv,l,top,r-l,bot-top);
 }
 const cakeDripSites=[[1090,1360],[1345,1418],[855,1160],[570,990],[1535,690],[475,570]];
 function cakeDropState(i,t){
