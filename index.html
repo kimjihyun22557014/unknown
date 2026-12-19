@@ -109,7 +109,7 @@ header{z-index:9;align-items:flex-start}
      for(let j=0;j<=segments;j++){const a=j*2*Math.PI/segments,n=u.map((x,k)=>x*Math.cos(a)+w[k]*Math.sin(a));vertex(p.map((x,k)=>x+r*n[k]),n)}
     }
     for(let i=0;i<path.length-1;i++)for(let j=0;j<segments;j++){const a=first+i*(segments+1)+j,b=a+segments+1;idx.push(a,b,a+1,a+1,b,b+1)}
-    for(const end of [0,path.length-1]){const p=path[end],q=path[end===0?1:end-1],n=unit(p.map((x,k)=>x-q[k])),center=vertex(p,n);for(let j=0;j<segments;j++){const a=first+end*(segments+1)+j;idx.push(center,a,a+1)}}
+    for(const end of [0,path.length-1]){const p=path[end],q=path[end===0?1:end-1],n=unit(p.map((x,k)=>x-q[k])),center=vertex(p,n),cap=[];for(let j=0;j<=segments;j++){const a=first+end*(segments+1)+j;cap.push(vertex(v.slice(a*6,a*6+3),n))}for(let j=0;j<segments;j++)idx.push(center,cap[j],cap[j+1])}
    }
    const footing=cfg.ground(0,0);
    tubePath([[0,Math.min(-.25,footing-.25),0],[0,N*h,0]],.52,32);
@@ -184,7 +184,7 @@ window.createCelestialWorld=function(){
   float stepPhase=fract((atan(vLocal.z,vLocal.x)-1.5707963)/.20943951);
   float treadEdge=1.-smoothstep(.012,.12,min(stepPhase,1.-stepPhase));
   float innerShade=1.-smoothstep(.53,1.20,r);
-  float contact=rail?1.:1.-.11*innerShade-.075*treadEdge*max(n.y,0.);
+  float contact=rail||r<.54?1.:1.-.11*innerShade-.075*treadEdge*max(n.y,0.);
   float underside=.93+.07*max(n.y,0.);
   vec3 col=base*(.48+.52*diffuse+bounce)*contact*underside+vec3(.94,.91,1.)*spec;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
@@ -923,13 +923,17 @@ function stairHit(x,y){
  }
  function drawWorldFallback(g,extras){
   if(!fallbackStair)fallbackStair=buildStairMesh({...stair,simple:true},(v,idx,railStart)=>{
-   const pos=[],faces=[];
+   const pos=[],faces=[],columnCaps=new Map();
    for(let i=0;i<v.length;i+=6)pos.push([v[i]+stair.x,v[i+1]+stair.base,v[i+2]+stair.z,v[i+3],v[i+4],v[i+5]]);
    for(let i=0;i<idx.length;i+=3){
     const ids=idx.slice(i,i+3),n=[3,4,5].map(k=>(pos[ids[0]][k]+pos[ids[1]][k]+pos[ids[2]][k])/3);
     const rail=i>=railStart,light=(.53+.47*(.65+.35*(-n[0]*.48+n[1]*.86-n[2]*.30))+.08*Math.max(0,n[0]*.5-n[1]*.1+n[2]*.7))*(.94+.06*Math.max(0,n[1]));
-    faces.push({ids,n,rail,color:'rgb('+[.80,.74,.98].map(x=>Math.round(Math.min(1,x*light)*255)).join(',')+')'});
-   }return {pos,faces};
+    const color='rgb('+[.80,.74,.98].map(x=>Math.round(Math.min(1,x*light)*255)).join(',')+')';
+    if(!rail&&Math.abs(n[1])>.999&&ids.every(id=>Math.hypot(pos[id][0]-stair.x,pos[id][2]-stair.z)<.525)&&ids.every(id=>Math.abs(pos[id][1]-pos[ids[0]][1])<.00001)){const key=pos[ids[0]][1];let cap=columnCaps.get(key);if(!cap){cap={ids:new Set(),n,rail:false,color};columnCaps.set(key,cap)};for(const id of ids)if(Math.hypot(pos[id][0]-stair.x,pos[id][2]-stair.z)>.1)cap.ids.add(id);continue;}
+    faces.push({ids,n,rail,color});
+   }
+   for(const cap of columnCaps.values()){const ids=[...cap.ids].sort((a,b)=>Math.atan2(pos[a][2]-stair.z,pos[a][0]-stair.x)-Math.atan2(pos[b][2]-stair.z,pos[b][0]-stair.x));faces.push({...cap,ids,rail:false})}
+   return {pos,faces};
   });
   const {pos,faces}=fallbackStair;
   // Nothing to paint if the staircase is fully behind the camera.
@@ -1042,7 +1046,14 @@ function initCreamArt(){
   return {surface,x,y,w,h};
  }
  const hand=piece(830,52,1218,1020,false);
- // Keep the original artwork opaque all the way to its cropped right edge.
+ // The last portion of the painted forearm softly dissolves into infinite blue.
+ const hg=hand.surface.getContext("2d"),fade=hg.createLinearGradient(hand.w-285,0,hand.w-8,0);
+ fade.addColorStop(0,"rgba(0,0,0,1)");fade.addColorStop(.24,"rgba(0,0,0,.91)");fade.addColorStop(.60,"rgba(0,0,0,.40)");fade.addColorStop(.87,"rgba(0,0,0,.045)");fade.addColorStop(1,"rgba(0,0,0,0)");
+ hg.setTransform(1,0,0,1,0,0);hg.globalCompositeOperation="destination-in";hg.fillStyle=fade;hg.fillRect(0,0,hand.w,hand.h);hg.globalCompositeOperation="source-over";
+ // Bake the curved forearm in one continuous texture; no visible slice seams.
+ const bent=document.createElement("canvas");bent.width=hand.w;bent.height=hand.h+300;const bg=bent.getContext("2d"),split=1300-hand.x,rest=hand.w-split;
+ for(let x=0;x<hand.w;x++){const u=Math.max(0,(x-split)/rest),dy=Math.round(300-300*Math.pow(u,1.6));bg.drawImage(hand.surface,x,0,1,hand.h,x,dy,1,hand.h)}
+ hand.bent=bent;
  creamArt={hand,cream:piece(830,1018,310,317,true),tipX:920,tipY:1050,baseY:1326};
 }
 function creamMotion(now){
@@ -1097,8 +1108,7 @@ function creamHandPlacement(now){
  const left=x+(830-tipX)*scale,top=y+(52-tipY)*scale;
  const naturalRight=x+(2048-tipX)*scale;
  // Preserve the illustration's own proportions, independent of screen edges.
- // The end is anchored to a small curved opening in the blue wall rather than
- // stretching across the view. The opening is attached to the arm artwork.
+ // The distal arm dissolves into the endless sky without extending or a hole.
  const right=naturalRight;
  if(right+82*scale<0||left>W||y<0||top>H)return null;
  return {m,v,x,y,scale,left,top,right,naturalRight,w:right-left,h:y-top+25*scale};
@@ -1130,23 +1140,10 @@ function drawCreamHand(g,now){
  const left=x+(hand.x-tipX)*scale,top=y+(hand.y-tipY)*scale;
  if(rabbitOccluded(m.x,v.y+7,m.z))return;
  g.save();g.globalAlpha=v.opacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- // A shallow, blue-on-blue wall opening surrounds the inserted end.
- // Its right edge is the wall surface, not an artificial fading arm.
- const armBend=-300,holeX=right-64*scale,holeY=y+(756-tipY+armBend)*scale,rx=103*scale,ry=200*scale;
- g.fillStyle='#0b057f';g.strokeStyle='#251db1';g.lineWidth=Math.max(.7,3.2*scale);
- g.beginPath();g.ellipse(holeX,holeY,rx,ry,-.035,0,Math.PI*2);g.fill();g.stroke();
- g.save();g.beginPath();g.moveTo(left-5,top-5);g.lineTo(holeX,top-5);
- g.lineTo(holeX,holeY-ry);g.bezierCurveTo(holeX+rx*.63,holeY-ry*.55,holeX+rx*.63,holeY+ry*.55,holeX,holeY+ry);
- g.lineTo(holeX,y+35*scale);g.lineTo(left-5,y+35*scale);g.closePath();g.clip();
- // Gentle squeezing pulse: the fabric moves a few pixels while the nozzle
- // continues to touch the cream's top. Keep the artist's hand silhouette.
- const pressure=m.moving?0:Math.sin(m.growth*Math.PI*6)*.012;
- const split=1300-hand.x,firstW=split*scale*(1+pressure),rest=hand.w-split;
- g.drawImage(hand.surface,0,0,split,hand.h,left,top,firstW,hand.h*scale);
-  // Bend the distal arm gradually instead of an abrupt joint or an elongated limb.
- const N=20,tailW=right-left-firstW,offset=j=>armBend*scale*Math.pow(j/N,1.6);
- for(let j=0;j<N;j++){const xx=left+firstW+tailW*j/N,ww=tailW/N,d0=offset(j),d1=offset(j+1),shear=(d1-d0)/ww;g.save();g.transform(1,shear,0,1,0,d0-shear*xx);g.drawImage(hand.surface,split+rest*j/N,0,rest/N,hand.h,xx,top,ww+.35,hand.h*scale);g.restore()}
- g.restore();g.restore();
+ // A subtle squeeze with the nozzle anchored; the arm texture stays seamless.
+ const pressure=m.moving?0:Math.sin(m.growth*Math.PI*6)*.012,sy=scale*(1+pressure*.25);
+ g.drawImage(hand.bent,left,y-(tipY-hand.y+300)*sy,hand.w*scale,hand.bent.height*sy);
+ g.restore();
 }
 
 // The painting is mounted on a real horizontal plane above the landscape.
@@ -1164,39 +1161,142 @@ const cakeFlameDefs=[
 let cakeArt=null,cakeRenderer=null;
 function cakeCanvas(w,h){const cn=document.createElement('canvas');cn.width=w;cn.height=h;return cn}
 function cakeWorld(x,y){return {x:cakePlane.x+(x-cakePlane.ox)*cakePlane.unit,y:cakePlane.y,z:cakePlane.z+(y-cakePlane.oy)*cakePlane.unit}}
+// The underside retains the original drawing; the striped wax candles and
+// frosting-coated sides occupy real world coordinates rather than a flat card.
+const cakeCandleBases=[[815,466],[1025,368],[1239,438],[1342,580],[1250,769],[1021,880],[777,781],[675,641]];
+const cakeWaxColors=[[188,55,193],[74,103,234],[235,206,86],[52,189,126],[190,55,183],[51,188,122],[66,105,235],[236,206,72]];
+const cakeMix=(a,b,t)=>a+(b-a)*t;
+const cakeLimit=(n,a,b)=>Math.max(a,Math.min(b,n));
+function cakePath(g,pts){g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);g.closePath()}
+function cakeRgb(c,f=1){return 'rgb('+c.map(n=>Math.round(cakeLimit(n*f,0,255))).join(',')+')'}
+// Reconstruct the cream beneath the painted candles, preserving transparency
+// only where the real illustration opens into the blue sky. Diffuse the
+// surrounding premultiplied white/lavender pigment into the removed strokes.
+function cakeInpaint(g,rect,select){
+ const [x,y,w,h]=rect,im=g.getImageData(x,y,w,h),d=im.data,n=w*h,mask=new Uint8Array(n),a=new Float32Array(n*4),work=[];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=j*w+i,k=p*4,A=d[k+3]/255;for(let c=0;c<3;c++)a[k+c]=d[k+c]*A;a[k+3]=d[k+3];if(i>0&&i<w-1&&j>0&&j<h-1&&select(i+x,j+y,d,k)){mask[p]=1;work.push(p);}}
+ // Seed each masked pixel from the nearest valid neighbors along four axes.
+ for(const p of work){const k=p*4;let weight=0,s=[0,0,0,0];for(const step of [1,-1,w,-w]){let q=p;for(let j=1;j<70;j++){q+=step;if(q<0||q>=n||step===1&&q%w===0||step===-1&&q%w===w-1)break;if(!mask[q]){let f=1/j;weight+=f;for(let c=0;c<4;c++)s[c]+=a[q*4+c]*f;break}}}if(weight)for(let c=0;c<4;c++)a[k+c]=s[c]/weight}
+ for(let iter=0;iter<95;iter++)for(const p of work){const k=p*4;for(let c=0;c<4;c++)a[k+c]=(a[k+c-4]+a[k+c+4]+a[k+c-w*4]+a[k+c+w*4])*.25}
+ for(const p of work){const k=p*4,A=a[k+3];d[k+3]=A;for(let c=0;c<3;c++)d[k+c]=A>.5?a[k+c]*255/A:0}
+ g.putImageData(im,x,y);
+}
+function cakeFlameSprite(pg,part,px,py){
+ // The original brush stroke is reoriented into a wick-anchored coordinates
+ // frame. Its body stays rooted; only the upper flame changes shape.
+ const im=pg.getImageData(0,0,part.width,part.height),d=im.data;let mx=0,my=0,total=0;
+ for(let j=0;j<part.height;j++)for(let i=0;i<part.width;i++){let A=d[(j*part.width+i)*4+3];mx+=(i-px)*A;my+=(j-py)*A;total+=A}
+ const n=Math.hypot(mx,my)||1,ux=mx/n,uy=my/n,vx=-uy,vy=ux;
+ let L=1,R=1;
+ for(let j=0;j<part.height;j++)for(let i=0;i<part.width;i++)if(d[(j*part.width+i)*4+3]>12){L=Math.max(L,(i-px)*ux+(j-py)*uy);R=Math.max(R,Math.abs((i-px)*vx+(j-py)*vy))}
+ const w=Math.ceil(R*2+24),h=Math.ceil(L+24),cv=cakeCanvas(w,h),g=cv.getContext('2d'),rootX=w*.5,rootY=h-10;
+ g.setTransform(vx,-ux,vy,-uy,rootX-vx*px-vy*py,rootY+ux*px+uy*py);g.drawImage(part,0,0);
+ const animated=cakeCanvas(w,h),ag=animated.getContext('2d');
+ return {source:cv,animated,ag,w,h,rootX,rootY,L,R,ux,uy};
+}
 function initCakeArt(){
  if(cakeArt||!cakeImage.complete||!cakeImage.naturalWidth)return;
  const {x,y,w,h}=cakeCrop,base=cakeCanvas(w,h),g=base.getContext('2d',{willReadFrequently:true});
  g.drawImage(cakeImage,-x,-y);
  const flames=[];
- for(const [sx,sy,sw,sh,px,py] of cakeFlameDefs){
-  const part=cakeCanvas(sw,sh),pg=part.getContext('2d'),pixels=g.getImageData(sx-x,sy-y,sw,sh),src=pixels.data,mask=pg.createImageData(sw,sh),dst=mask.data;
-  let count=0;
-  for(let k=0;k<src.length;k+=4){
-   const r=src[k],gg=src[k+1],b=src[k+2];
-   // Separate the actual painted red flames; keep the striped candle, wick,
-   // purple frosting and the warm cake sponge in the stationary base.
-   if(src[k+3]&&r>45&&r>gg*1.5+14&&r>b*1.25+8){
-    dst.set(src.subarray(k,k+4),k);src[k+3]=0;count++;
-   }
-  }
-  if(count){g.putImageData(pixels,sx-x,sy-y);pg.putImageData(mask,0,0);flames.push({part,sx:sx-x,sy:sy-y,px:px-x,py:py-y,w:sw,h:sh})}
+ for(let i=0;i<cakeFlameDefs.length;i++){
+  const [sx,sy,sw,sh,px,py]=cakeFlameDefs[i],part=cakeCanvas(sw,sh),pg=part.getContext('2d'),src=g.getImageData(sx-x,sy-y,sw,sh).data,mask=pg.createImageData(sw,sh),dst=mask.data;
+  for(let k=0;k<src.length;k+=4){const r=src[k],gg=src[k+1],b=src[k+2];if(src[k+3]&&r>45&&r>gg*1.5+14&&r>b*1.25+8)dst.set(src.subarray(k,k+4),k)}
+  pg.putImageData(mask,0,0);
+  const f=cakeFlameSprite(pg,part,px-sx,py-sy);
+  const b=cakeCandleBases[i],bx=b[0]-x,by=b[1]-y,wx=px-x,wy=py-y;
+  const dx=wx-bx,dy=wy-by,len=dx*dx+dy*dy;
+  const l=Math.max(0,Math.floor(Math.min(sx-x,bx)-30)),r=Math.min(w,Math.ceil(Math.max(sx-x+sw,bx)+30)),top=Math.max(0,Math.floor(Math.min(sy-y,by)-30)),bot=Math.min(h,Math.ceil(Math.max(sy-y+sh,by)+30));
+  cakeInpaint(g,[l,top,r-l,bot-top],(xx,yy,d,k)=>{
+   const u=cakeLimit(((xx-bx)*dx+(yy-by)*dy)/len,0,1),dist=Math.hypot(xx-bx-u*dx,yy-by-u*dy);
+   const inFlame=xx>=sx-x-2&&xx<sx-x+sw+2&&yy>=sy-y-2&&yy<sy-y+sh+2;
+   return dist<21||(inFlame&&d[k+3]>0&&d[k]>40&&d[k]>d[k+1]*1.48+10&&d[k]>d[k+2]*1.18+5);
+  });
+  const start=cakeWorld(...b),wick=cakeWorld(px,py),down=3.1+(i%3)*.30;
+  // Compensate for the nearer wax tip so the overhead composition stays
+  // close to the artist's painted radiating arrangement.
+  const weight=1-down/41.3;wick.x*=weight;wick.z=-18+(wick.z+18)*weight;wick.y-=down;
+  const vv=[wick.x-start.x,wick.y-start.y,wick.z-start.z],length=Math.hypot(...vv),axis=vv.map(n=>n/length);
+  flames.push({...f,start,wick,axis,length,color:cakeWaxColors[i]});
  }
- // Reuse a section of the artist's cream texture for the falling droplets.
- const drop=cakeCanvas(126,160),dg=drop.getContext('2d');
- dg.beginPath();dg.moveTo(62,2);dg.bezierCurveTo(82,32,114,66,117,103);dg.bezierCurveTo(120,134,99,153,65,157);dg.bezierCurveTo(29,158,7,137,9,110);dg.bezierCurveTo(9,78,40,36,62,2);dg.closePath();dg.clip();
- dg.drawImage(cakeImage,1005,1011,118,151,0,0,126,160);
+ // A plump droplet with a fully opaque interior. Brush pigment is clipped
+ // over the rounded silhouette, rather than relying on a cutout's alpha.
+ const drop=cakeCanvas(140,160),dg=drop.getContext('2d');
+ dg.beginPath();dg.moveTo(70,9);dg.bezierCurveTo(82,14,126,58,129,103);dg.bezierCurveTo(132,136,107,155,70,155);dg.bezierCurveTo(32,155,8,135,12,103);dg.bezierCurveTo(15,66,52,15,70,9);dg.closePath();dg.clip();
+ const cream=dg.createRadialGradient(49,58,7,70,85,80);cream.addColorStop(0,'#fffef3');cream.addColorStop(.62,'#e2d7fa');cream.addColorStop(1,'#a99ae6');dg.fillStyle=cream;dg.fillRect(0,0,140,160);
+ dg.globalAlpha=.64;dg.drawImage(cakeImage,1005,1011,118,151,0,0,140,160);dg.globalAlpha=1;
  const texture=cakeCanvas(w,h),tg=texture.getContext('2d',{willReadFrequently:true});tg.drawImage(base,0,0);
- cakeArt={base,texture,tg,flames,drop};
+ // A painterly cream and sponge skin, sampled from the illustration.
+ const skin=cakeCanvas(1024,220),sg=skin.getContext('2d');const grad=sg.createLinearGradient(0,0,0,220);
+ for(const [p,c] of [[0,'#f9f4ec'],[.08,'#e6def7'],[.19,'#dfd1f0'],[.22,'#c5ab81'],[.29,'#e6d3a4'],[.43,'#d9bd8d'],[.48,'#f3ebde'],[.58,'#fbf5ef'],[.63,'#ceba8d'],[.73,'#e1cea4'],[.79,'#e6dbfa'],[.91,'#f8f5f3'],[1,'#c2b2ea']])grad.addColorStop(p,c);
+ sg.fillStyle=grad;sg.fillRect(0,0,1024,220);
+ // Sample light crumb and frosting pigment for the creamy, hand-painted side.
+ sg.globalAlpha=.24;for(let k=0;k<4;k++)sg.drawImage(cakeImage,825+k*35,306,120,115,k*256,0,256,220);sg.globalAlpha=1;
+ const grain=sg.getImageData(0,0,1024,220);
+ for(let j=0;j<220;j++)for(let i=0;i<1024;i++){const k=(j*1024+i)*4,noise=((Math.sin(i*12.9898+j*78.233)*43758.5453)%1)*12,swirl=4*Math.sin(i*.041+j*.073)+3*Math.sin(i*.016-j*.1);for(let c=0;c<3;c++)grain.data[k+c]=cakeLimit(grain.data[k+c]+noise+swirl,0,255)}
+ sg.putImageData(grain,0,0);
+ cakeArt={base,texture,tg,flames,drop,skin};
 }
-function cakeFlameFrame(t){
- const {base,texture,tg:g,flames}=cakeArt;g.clearRect(0,0,texture.width,texture.height);g.drawImage(base,0,0);
- flames.forEach((f,i)=>{
-  const angle=reducedSky?0:.10*Math.sin(t*5.4+i*2.1)+.045*Math.sin(t*9.7+i*1.6);
-  const pulse=reducedSky?1:1+.065*Math.sin(t*7.5+i*2.8);
-  g.save();g.translate(f.px,f.py);g.rotate(angle);g.scale(pulse,1/pulse);g.drawImage(f.part,f.sx-f.px,f.sy-f.py);g.restore();
- });
+function cakeFlameFrame(f,t,i){
+ const {source,animated,ag,w,h,rootX,rootY,L}=f;ag.clearRect(0,0,w,h);
+ const breath=reducedSky?0:.035*Math.sin(t*5.2+i*1.71)+.024*Math.sin(t*11.3+i*.67);
+ const gust=reducedSky?0:.07*Math.sin(t*4.7+i*2.3)+.035*Math.sin(t*8.9+i);
+ // Draw thin horizontal bands with smoothly changing local deformation:
+ // the wick and bottom of the flame do not rotate, the flame tip bends.
+ for(let y=0;y<h;y+=2){const p=cakeLimit((rootY-y)/L,0,1.2),shape=p*p,shift=L*gust*shape,stretch=1+breath*p,dy=rootY+(y-rootY)*(1+breath*.9);
+  ag.drawImage(source,0,y,w,Math.min(2,h-y),rootX-w*.5*stretch+shift,dy,w*stretch,Math.min(2,h-y)*(1+breath*.9)+.35);
+ }
+ return animated;
 }
+function cakeBodyPoint(a,level){
+ const center=cakeWorld(1019,640),r=1+.018*Math.sin(a*9+.6)+.012*Math.cos(a*15),bevel=level===0||level===1?.98:1;
+ return {x:center.x+11.7*r*bevel*Math.cos(a),y:cakePlane.y+level*6.0+.12*Math.sin(a*7+level*4),z:center.z+10.0*r*bevel*Math.sin(a)};
+}
+function drawCakeBody(g){
+ // The original underside is painted over this real beveled cake cylinder.
+ // From directly below the side is occluded; the platform reveals its depth.
+ const cc=cakeWorld(1019,640),dist=Math.hypot((cx-cc.x)/11.7,(cz-cc.z)/10);
+ if(dist<1.01)return;
+ const N=64,skin=cakeArt.skin,patches=[];
+ for(let j=0;j<N;j++){let a=j*Math.PI*2/N,b=(j+1)*Math.PI*2/N,mid=(a+b)*.5;
+  const nX=Math.cos(mid)/11.7,nZ=Math.sin(mid)/10,p=cakeBodyPoint(mid,.5);if((cx-p.x)*nX+(cz-p.z)*nZ<0)continue;
+  const pp=[cakeBodyPoint(a,1),cakeBodyPoint(b,1),cakeBodyPoint(b,0),cakeBodyPoint(a,0)].map(v=>project(v.x,v.y,v.z));if(pp.some(v=>!v))continue;
+  patches.push({pp,j,depth:pp.reduce((v,p)=>v+p.depth,0)/4,shade:.80+.20*(.5+.5*Math.sin(mid+.7))});
+ }
+ patches.sort((a,b)=>b.depth-a.depth);
+ for(const {pp,j,shade} of patches){const [a,b,c,d]=pp,dx=b.x-a.x,dy=b.y-a.y,ex=d.x-a.x,ey=d.y-a.y;if(Math.abs(dx*ey-dy*ex)<.01)continue;
+  g.save();cakePath(g,pp);g.fillStyle='#e7d8cd';g.fill();g.clip();g.transform(dx,dy,ex,ey,a.x,a.y);g.drawImage(skin,j*skin.width/N,0,skin.width/N,skin.height,-.018,-.008,1.04,1.025);g.fillStyle='rgba(72,45,100,'+(1-shade)+')';g.fillRect(-.03,-.02,1.07,1.04);g.restore();
+ }
+}
+function drawCakeCandles(g,t){
+ const faces=[],flames=[];
+ for(let i=0;i<cakeArt.flames.length;i++){
+  const f=cakeArt.flames[i],{start,wick,axis}=f,base=[start.x,start.y-.02,start.z],tip=[wick.x,wick.y,wick.z];
+  const [ax,ay,az]=axis,L=Math.hypot(ax,az)||1,uu=[az/L,0,-ax/L],vv=[-ay*uu[2],az*uu[0]-ax*uu[2],ay*uu[0]];
+  const radius=.30,segments=14,bands=7;
+  const point=(a,u)=>{const r=radius*(.97+.03*Math.sin(u*Math.PI)),co=Math.cos(a),si=Math.sin(a);return base.map((v,k)=>cakeMix(v,tip[k],u)+r*(uu[k]*co+vv[k]*si))};
+  function face(a,b,u0,u1,v0,v1,color,shade){const p=[point(a,u0),point(b,v0),point(b,v1),point(a,u1)].map(v=>project(...v));if(p.some(v=>!v))return;return {p,depth:p.reduce((s,q)=>s+q.depth,0)/4,color:cakeRgb(color,shade)}}
+  for(let j=0;j<segments;j++){let a=j*Math.PI*2/segments,b=(j+1)*Math.PI*2/segments,mid=(a+b)*.5,normal=uu.map((v,k)=>v*Math.cos(mid)+vv[k]*Math.sin(mid)),p=point(mid,.5);
+   if(normal[0]*(cx-p[0])+normal[1]*(cy-p[1])+normal[2]*(cz-p[2])<-.02)continue;
+   const shade=.78+.22*Math.max(0,normal[0]*-.5+normal[1]*.45+normal[2]*-.7);
+   const surface=face(a,b,0,1,0,1,f.color,shade);if(!surface)continue;surface.stripes=[];faces.push(surface);
+   for(let k=-1;k<=bands;k++){let u=(k+a/(Math.PI*2))/bands,v=(k+b/(Math.PI*2))/bands,u0=cakeLimit(u,0,1),v0=cakeLimit(v,0,1),u1=cakeLimit(u+.36/bands,0,1),v1=cakeLimit(v+.36/bands,0,1);if(u1-u0<.0001&&v1-v0<.0001)continue;const stripe=face(a,b,u0,u1,v0,v1,[255,247,221],shade);if(stripe)surface.stripes.push(stripe)}
+  }
+  const cap=Array.from({length:segments},(_,j)=>project(...point(j*Math.PI*2/segments,1)));if(cap.every(Boolean))faces.push({p:cap,depth:cap.reduce((s,p)=>s+p.depth,0)/segments-.005,color:cakeRgb(f.color,.93)});
+  const q=project(...tip),root=tip.map((v,k)=>v+axis[k]*.29),qp=project(...root),far=project(...root.map((v,k)=>v+axis[k]*Math.max(.85,f.L*cakePlane.unit*.93)));
+  if(q&&qp&&far)flames.push({f,q,qp,far,i});
+ }
+ // All wax facets follow camera perspective; white spiral bands are on the
+ // cylinder, not stickers. Paint solid wax then overlay the spiral.
+ faces.sort((a,b)=>b.depth-a.depth);
+ for(const o of faces){cakePath(g,o.p);g.fillStyle=o.color;g.fill();g.strokeStyle=o.color;g.lineWidth=.45;g.stroke();for(const stripe of o.stripes||[]){cakePath(g,stripe.p);g.fillStyle=stripe.color;g.fill()}}
+ flames.sort((a,b)=>b.q.depth-a.q.depth);
+ for(const {f,q,qp,far,i} of flames){g.save();g.lineCap='round';g.strokeStyle='#37233a';g.lineWidth=Math.max(1,qp.k*.12);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(qp.x,qp.y);g.stroke();
+  const dx=far.x-qp.x,dy=far.y-qp.y,h=Math.max(qp.k*.5,Math.hypot(dx,dy)),angle=Math.atan2(dx,-dy),sy=h/f.L,sx=qp.k*cakePlane.unit*.96;
+  g.translate(qp.x,qp.y);g.rotate(angle);g.drawImage(cakeFlameFrame(f,t,i),-f.rootX*sx,-f.rootY*sy,f.w*sx,f.h*sy);g.restore();
+ }
+}
+
 function cakePlanePoints(){
  const a=cakeWorld(cakeCrop.x,cakeCrop.y),b=cakeWorld(cakeCrop.x+cakeCrop.w,cakeCrop.y),d=cakeWorld(cakeCrop.x,cakeCrop.y+cakeCrop.h),e=cakeWorld(cakeCrop.x+cakeCrop.w,cakeCrop.y+cakeCrop.h);
  return [a,b,d,e];
@@ -1281,7 +1381,7 @@ function drawCakeDrips(g,t){
  for(let i=0;i<cakeDripSites.length;i++){
   const d=cakeDropState(i,t);if(!d)continue;const q=project(d.x,d.y,d.z);
   if(!q||q.x<-80||q.x>W+80||q.y<-80||q.y>H+80||rabbitOccluded(d.x,d.y+.06,d.z))continue;
-  const size=Math.min(110,q.k*d.size),splat=d.kind==='splat',h=splat?size*.28:size*(d.kind==='fall'?1.22:1),w=splat?size*(1.1+d.progress*.55):size*.76;
+  const size=Math.min(110,q.k*d.size),splat=d.kind==='splat',h=splat?size*.28:size*(d.kind==='fall'?1.09:1),w=splat?size*(1.1+d.progress*.55):size*.91;
   g.save();g.globalAlpha=d.opacity;
   if(splat){g.fillStyle='rgba(12,7,86,.23)';g.beginPath();g.ellipse(q.x,q.y,w*.52,h*.32,0,0,Math.PI*2);g.fill()}
   g.drawImage(cakeArt.drop,q.x-w/2,q.y-(splat?h*.7:h*.5),w,h);g.restore();
@@ -1291,10 +1391,11 @@ function drawCeilingCake(g,now){
  initCakeArt();if(!cakeArt)return;
  const t=reducedSky?0:now/1000;
  if(cakeVisibility()){
-  cakeFlameFrame(t);
+  drawCakeBody(g);
   if(cakeRenderer===null){try{cakeRenderer=makeCakeRenderer()||false}catch(err){cakeRenderer=false}}
   if(cakeRenderer&&cakeRenderer.cv){cakeRenderer.draw(cakeArt.texture);g.drawImage(cakeRenderer.cv,0,0,W,H)}
   else drawCakeFallback(g,cakeArt.texture);
+  drawCakeCandles(g,t);
  }
  drawCakeDrips(g,t);
 }
@@ -1308,45 +1409,9 @@ function drawStairGuideBubble(g){
  const tip=Math.max(x+10,Math.min(x+w-10,guideBubble.x));g.beginPath();g.moveTo(tip-5,y+h-1);g.lineTo(tip,y+h+7);g.lineTo(tip+5,y+h-1);g.closePath();g.fill();
  g.fillStyle='#1008a0';g.textAlign='center';g.textBaseline='middle';g.fillText(message,x+w/2,y+h/2);g.restore();
 }
-let hintMask=null,hintMaskCtx=null,hintLayoutLast=-Infinity,hintLayoutMode='',hintAnchor=null;
-function layoutPlayControls(now){
- const mode=playControls.dataset.mode;
- if(mode==='ground'||mode==='travel'){
-  if(hintLayoutMode!==mode){playControls.style.left='';playControls.style.top='';playControls.style.right='';playControls.classList.remove('sky-fallback');hintAnchor=null}
-  hintLayoutMode=mode;return;
- }
- if(hintLayoutMode!==mode){hintLayoutMode=mode;hintAnchor=null;hintLayoutLast=-Infinity}
- if(now-hintLayoutLast<95)return;
- hintLayoutLast=now;
- const w=playControls.offsetWidth,h=playControls.offsetHeight;if(!w||!h||!skyBoundary)return;
- if(!hintMask){hintMask=document.createElement('canvas');hintMaskCtx=hintMask.getContext('2d',{willReadFrequently:true})}
- const mw=Math.ceil(W/12),mh=Math.ceil(H/12);
- if(hintMask.width!==mw||hintMask.height!==mh){hintMask.width=mw;hintMask.height=mh}
- hintMaskCtx.clearRect(0,0,mw,mh);hintMaskCtx.drawImage(stickerCanvas,0,0,mw,mh);
- const pixels=hintMaskCtx.getImageData(0,0,mw,mh).data;
- const gap=12,minX=18,maxX=Math.max(minX,W-w-24),minY=65,maxY=Math.max(minY,H-h-22);
- function clear(x,y){
-  if(x<minX||x>maxX||y<minY||y>maxY)return false;
-  const {step,skyline}=skyBoundary;
-  for(let i=Math.max(0,Math.floor((x-gap)/step));i<=Math.min(skyline.length-1,Math.ceil((x+w+gap)/step));i++)if(y+h+gap>skyline[i])return false;
-  for(let j=Math.max(0,Math.floor((y-gap)*mh/H));j<Math.min(mh,Math.ceil((y+h+gap)*mh/H));j++)
-   for(let i=Math.max(0,Math.floor((x-gap)*mw/W));i<Math.min(mw,Math.ceil((x+w+gap)*mw/W));i++)
-    if(pixels[(j*mw+i)*4+3]>18)return false;
-  return true;
- }
- const preferred={x:Math.max(minX,maxX-W*.025),y:Math.min(maxY,Math.max(minY,H*.17))};
- let anchor=hintAnchor&&clear(hintAnchor.x,hintAnchor.y)?hintAnchor:null;
- if(!anchor){
-  const options=[preferred];
-  for(let y=minY;y<=maxY;y+=22)for(let x=maxX;x>=minX;x-=28)options.push({x,y});
-  options.sort((a,b)=>Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)*1.15-(Math.abs(b.x-preferred.x)+Math.abs(b.y-preferred.y)*1.15));
-  anchor=options.find(q=>clear(q.x,q.y));
- }
- // Only if the visitor deliberately looks into a completely filled view, preserve legibility with matching sky color.
- playControls.classList.toggle('sky-fallback',!anchor);
- hintAnchor=anchor||null;
- const q=anchor||preferred;playControls.style.right='auto';playControls.style.left=q.x+'px';playControls.style.top=q.y+'px';
-}
+// Controls are intentionally fixed to their CSS anchors; camera motion
+// and floating objects never move the guide or its buttons.
+function layoutPlayControls(){ }
 function animateSky(now){
  const g=stickerCtx;g.clearRect(0,0,W,H);
  if(!skyBoundary)return;
