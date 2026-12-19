@@ -1047,7 +1047,7 @@ function initCreamArt(){
   return {surface,x,y,w,h};
  }
  const hand=piece(830,52,1218,1020,false);
- // Break the edge into fixed pastel strokes in the painting's own coordinates.
+ // Diffuse the edge into soft pastel dust in the painting's own coordinates.
  const hg=hand.surface.getContext('2d'),span=510;
  const edge=hg.getImageData(hand.w-span,0,span,hand.h),pixels=edge.data;
  const hash=(x,y)=>{
@@ -1060,12 +1060,27 @@ function initCreamArt(){
   const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);
   return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v;
  }
+ const pigmentSource=pixels.slice();
  for(let j=0;j<hand.h;j++)for(let i=0;i<span;i++){
-  const k=(j*span+i)*4+3;if(!pixels[k])continue;
-  const t=i/(span-1),row=j+.042*i+5*Math.sin(i*.014+j*.027);
-  const stroke=.51*tooth(i/112,row/24)+.31*tooth(i/49,row/4)+.18*hash(i,j);
-  const cut=.64+1.16*(stroke-.5);
-  pixels[k]*=(1-smooth((t-cut+.14)/.28))*(1-smooth((t-.38)/.62));
+  const k=(j*span+i)*4+3;if(i>140){
+    // Carry some of the original pigment past the silhouette.
+    const reach=smooth((i-140)/330);
+    const dy=Math.round(reach*(65*(tooth(i/22,j/21)-.5)+55*(hash(i+31,j)-.5)));
+    const src=((j+dy)*span+i-Math.floor(42*reach))*4+3;
+    if(pigmentSource[src]>pixels[k]){
+     const mix=.55*reach;
+     for(let c=1;c<=3;c++)pixels[k-c]=pigmentSource[src-c];
+     pixels[k]+=(pigmentSource[src]-pixels[k])*mix;
+    }
+   }
+   if(!pixels[k])continue;
+  const t=i/(span-1),a=.84*i+.54*j,b=.84*j-.54*i;
+  const cloud=tooth(a/66,b/51)-.5,crumb=tooth(a/14,b/11)-.5;
+  const powder=tooth(a/3.8,b/3.3)-.5,grain=hash(i,j)-.5;
+  const spread=smooth((t-.08)/.47),density=1-smooth((t-.12)/.86);
+  const pigment=density+spread*(.48*cloud+.33*crumb+.42*powder+.36*grain);
+  const dust=smooth((pigment-.08)/.85);
+  pixels[k]*=(.78*dust+.22*density)*(1-smooth((t-.78)/.22));
  }
  hg.putImageData(edge,hand.w-span,0);
  // Bake the curved forearm in one continuous texture; no visible slice seams.
@@ -1218,7 +1233,7 @@ function cakeBuildRelief(pixels){
     berry+=weight*cakeClamp((r-g-26)/95,0,1);
     cream+=weight*cakeClamp((g-165)/85,0,1);
    }
-   h+=Math.min(1,(h-.12)*2)*(.83*berry+.36*cream);
+   h+=Math.min(1,(h-.12)*2)*(.75*berry+.32*cream);
   }
   for(const q of candles){
    const t=((x-q.x)*q.u+(y-q.y)*q.v)/(q.L*q.L);
@@ -1229,6 +1244,12 @@ function cakeBuildRelief(pixels){
    h+=(q.start+(q.tip-q.start)*cakeClamp(t,0,1.45)-h)*blend*edge;
   }
   a[j*(reliefN+1)+i]=cakeClamp(h,0,reliefDepthLimit);
+ }
+ // Round narrow pigment peaks before projecting at grazing angles.
+ const n=reliefN+1,tmp=new Float32Array(a);
+ for(let pass=0;pass<5;pass++){
+  for(let k=n+1;k<a.length-n-1;k++)tmp[k]=(a[k-1]+2*a[k]+a[k+1])*.25;
+  for(let k=n+1;k<a.length-n-1;k++)a[k]=(tmp[k-n]+2*tmp[k]+tmp[k+n])*.25;
  }
  return a;
 }
@@ -1248,7 +1269,15 @@ function cakeLightSurface(g,w,h){
   const dy=(a[k+n]-a[k-n])*reliefN/(2*h*cakePlane.unit);
   const diffuse=(.72+.57*dx-.40*dy)/Math.sqrt(1+dx*dx+dy*dy);
   const hollow=Math.max(0,(a[k-1]+a[k+1]+a[k-n]+a[k+n])*.25-a[k]);
-  light[k]=cakeClamp(.62*(diffuse-.72)-1.1*hollow,-.42,.17);
+  // Sample opposing slopes so a flat incline cannot cast a crease.
+  let occlusion=0;
+  for(const r of [3,7,13]){
+   if(i<r||j<r||i+r>=n||j+r>=n)continue;
+   for(const step of [1,n,n+1,n-1]){
+    occlusion+=Math.max(0,(a[k-step*r]+a[k+step*r]-2*a[k])/r-.012);
+   }
+  }
+  light[k]=cakeClamp(.54*(diffuse-.72)-.72*hollow-.115*occlusion,-.44,.125);
  }
  const green=new Uint8Array(w*h);
  for(let k=0;k<green.length;k++)green[k]=d[k*4+1];
@@ -1315,14 +1344,20 @@ function cakeFlameFrame(t){
    const side=Math.min(11,L*.145)*p*p*(air+ripple*(1.6*p-.6));
    const along=L*stretch*p*p;
    cakeSampleRGBA(f.fire,w,h,k+uy*side-ux*along,j-ux*side-uy*along,sample,0);
+   if(sample[3]){
+    const axis=Math.abs(dx*uy-dy*ux+side)/L;
+    const heat=Math.exp(-42*axis*axis-6*(p-.30)*(p-.30));
+    sample[0]+=35+55*heat;sample[1]+=22+171*heat;sample[2]+=72*heat;
+   }
    dst.set(sample,di);
   }
   tg.putImageData(frame,f.x,f.y);
   // Let the light pulse on nearby wax without changing its silhouette.
   tg.save();tg.globalCompositeOperation='source-atop';
-  const x=f.x+px,y=f.y+py,r=Math.min(px,py,w-px,h-py,36);
+  const x=f.x+px+ux*L*.23,y=f.y+py+uy*L*.23;
+  const r=Math.max(1,Math.min(x-f.x,y-f.y,f.x+w-x,f.y+h-y,55));
   const glow=tg.createRadialGradient(x,y,0,x,y,r);
-  glow.addColorStop(0,'rgba(255,173,67,'+(.23+stretch+air*.045)+')');
+  glow.addColorStop(0,'rgba(255,173,67,'+(.30+stretch+air*.045)+')');
   glow.addColorStop(1,'rgba(255,130,40,0)');
   tg.fillStyle=glow;tg.fillRect(x-r,y-r,r*2,r*2);tg.restore();
  });
@@ -1348,21 +1383,24 @@ function cakeCloudBounds(){const q=cakeVisibility();return q?[q]:[]}
 // never bill-boarded to the viewer, and turning around does not move the cake.
 function makeCakeRenderer(){
  const cv=cakeCanvas(1,1),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:true});if(!gl)return null;
- const vs='attribute vec3 pos;attribute vec2 uv;uniform vec3 eye;uniform vec4 view;uniform vec2 proj;varying vec2 v;void main(){vec3 d=pos-eye;float x=d.x*view.x-d.z*view.y,z=d.x*view.y+d.z*view.x,y=d.y*view.z-z*view.w,depth=z*view.z+d.y*view.w;gl_Position=vec4(x*proj.x,y*proj.y+0.14*depth,depth-0.6,depth);v=uv;}';
- const fs='precision mediump float;uniform sampler2D image;varying vec2 v;void main(){vec4 col=texture2D(image,v);if(col.a<.005)discard;gl_FragColor=col;}';
+ const vs='attribute vec3 pos;attribute vec2 uv;uniform vec3 eye;uniform vec4 view;uniform vec2 proj;attribute vec2 slope;varying mediump float sheen;varying vec2 v;void main(){vec3 d=pos-eye;vec3 normal=normalize(vec3(slope.x,-1.,slope.y));vec3 halfDir=normalize(vec3(-.57,-.72,.4)-normalize(d));sheen=pow(max(0.,dot(normal,halfDir)),24.);float x=d.x*view.x-d.z*view.y,z=d.x*view.y+d.z*view.x,y=d.y*view.z-z*view.w,depth=z*view.z+d.y*view.w;gl_Position=vec4(x*proj.x,y*proj.y+0.14*depth,depth-0.6,depth);v=uv;}';
+ const fs='precision mediump float;uniform sampler2D image;varying mediump float sheen;varying vec2 v;void main(){vec4 col=texture2D(image,v);if(col.a<.005)discard;float fruit=smoothstep(.08,.38,col.r-col.g);col.rgb+=vec3(1.,.86,.78)*sheen*(.035+.27*fruit);gl_FragColor=col;}';
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
  const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  const verts=[],indices=[],N=reliefN;
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
   const u=i/N,v=j/N,p=cakeWorld(cakeCrop.x+u*cakeCrop.w,cakeCrop.y+v*cakeCrop.h);
-  verts.push(p.x,p.y-cakeRelief[j*(N+1)+i],p.z,u,v);
+  const n=N+1,k=j*n+i,a=cakeRelief;
+  const dx=i&&i<N?(a[k+1]-a[k-1])*N/(2*cakeCrop.w*cakePlane.unit):0;
+  const dz=j&&j<N?(a[k+n]-a[k-n])*N/(2*cakeCrop.h*cakePlane.unit):0;
+  verts.push(p.x,p.y-a[k],p.z,u,v,-dx,-dz);
  }
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;indices.push(a,a+1,b,b,a+1,b+1)}
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
  gl.useProgram(pg);
- for(const [name,len,offset] of [['pos',3,0],['uv',2,12]]){const a=gl.getAttribLocation(pg,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,len,gl.FLOAT,false,20,offset)}
+ for(const [name,len,offset] of [['pos',3,0],['uv',2,12],['slope',2,20]]){const a=gl.getAttribLocation(pg,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,len,gl.FLOAT,false,28,offset)}
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  const u={};for(const k of ['eye','view','proj','image'])u[k]=gl.getUniformLocation(pg,k);
