@@ -38,17 +38,17 @@ footer{justify-content:flex-end}
 header{z-index:9;align-items:flex-start}
 #topic-nav{position:relative;pointer-events:auto;flex:0 1 auto;min-width:0}
 #topic-toggle{display:flex;align-items:center;gap:10px;border:0;background:none;color:white;font-size:clamp(19px,1.65vw,27px);font-weight:500;letter-spacing:-.055em;padding:4px 2px;line-height:1.25;text-align:left;text-shadow:0 1px 2px #1008a0}
-#topic-toggle:hover,#topic-toggle:focus-visible{color:#ffe082;background:none}
+#topic-toggle:hover,#topic-toggle:focus-visible{color:#a5d44b;background:none}
 #topic-chevron{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid currentColor;transition:transform .18s}
 #topic-toggle[aria-expanded="true"] #topic-chevron{transform:rotate(180deg)}
-#topic-menu{position:absolute;left:0;top:calc(100% + 9px);width:max-content;min-width:164px;max-width:min(275px,74vw);max-height:60vh;overflow:auto;padding:7px 5px;background:#1008a0;border:1px solid #c7c3f3;box-shadow:3px 3px #07045b;overscroll-behavior:contain}
+#topic-menu{position:absolute;left:0;top:calc(100% + 9px);width:max-content;min-width:164px;max-width:min(275px,74vw);max-height:60vh;overflow:auto;padding:7px 5px;background:#e9e9df;color:#161616;border:1px solid #111;box-shadow:4px 4px #07045b;overscroll-behavior:contain}
 #topic-menu[hidden]{display:none}
 #topic-menu button{border:0;width:100%;display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:16px;line-height:1.35;text-align:left;overflow-wrap:anywhere;white-space:normal}
-#topic-menu button:hover,#topic-menu button:focus-visible{background:#fff0c8;color:#1008a0}
-#topic-menu .folder-message{font-size:12px;line-height:1.5;margin:7px 9px;color:#e8e4ff}
-.folder-icon{display:inline-block;position:relative;width:24px;height:16px;flex:none;background:#f9cf51;border:1px solid #9b7424;border-radius:1px;box-shadow:inset 0 -2px #d8a93c;margin-top:4px}
-.folder-icon:before{content:'';position:absolute;left:-1px;top:-5px;width:11px;height:5px;background:#f9cf51;border:1px solid #9b7424;border-bottom:0;border-radius:2px 2px 0 0}
-.folder-icon:after{content:'';position:absolute;inset:2px 0 0;background:linear-gradient(#ffe387,#f4c548);border-top:1px solid #fff1b2}
+#topic-menu button:hover,#topic-menu button:focus-visible{background:#dbe7c5;color:#23461d}
+#topic-menu .folder-message{font-size:12px;line-height:1.5;margin:7px 9px;color:#666}
+.folder-icon{display:inline-block;position:relative;width:24px;height:16px;flex:none;background:#d3d3d0;border:1px solid #797979;border-radius:1px;box-shadow:inset 0 -2px #a9a9a8;margin-top:4px}
+.folder-icon:before{content:'';position:absolute;left:-1px;top:-5px;width:11px;height:5px;background:#d3d3d0;border:1px solid #797979;border-bottom:0;border-radius:2px 2px 0 0}
+.folder-icon:after{content:'';position:absolute;inset:2px 0 0;background:linear-gradient(#fafafa,#c9c9c7);border-top:1px solid #fff}
 .record.folder-window{width:min(340px,88vw);max-height:min(70vh,650px)}
 
 .folder-window .bar>span{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;min-width:0}
@@ -78,15 +78,20 @@ header{z-index:9;align-items:flex-start}
 #play-controls{position:absolute;bottom:15px;left:18px;display:flex;gap:7px;align-items:center;pointer-events:none;font-size:12px;z-index:5}
 #play-controls button{background:#1008a0b8}#play-controls button:hover{background:white}#play-controls [hidden],#rail-descent[hidden]{display:none!important}
 #play-hint{max-width:45vw;text-shadow:0 1px #1008a0;line-height:1.5;white-space:pre-line}
-#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{left:auto;bottom:auto;right:4%;top:32%;width:min(32vw,490px);flex-flow:column;align-items:flex-start;gap:16px}
-#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:clamp(19px,2vw,32px);line-height:1.55;letter-spacing:-.035em;max-width:100%;text-shadow:0 2px 5px #1008a0,0 0 14px #1008a0;order:-1;font-weight:500}
-#play-controls[data-mode="climb"] button,#play-controls[data-mode="deck"] button,#play-controls[data-mode="approach"] button{font-size:clamp(15px,1.35vw,21px);padding:12px 18px;min-width:150px;border:1px solid #eee6f5;background:#1008a0dc;color:white}
-#play-controls[data-mode="climb"] button:hover,#play-controls[data-mode="deck"] button:hover,#play-controls[data-mode="approach"] button:hover{color:#1008a0;background:white}
-#rail-descent{position:absolute;left:0;top:0;width:280px;height:54px;transform-origin:0 0;z-index:4;background:#e5a1b8;color:#1008a0;border:1.5px solid #bd809b;font-family:inherit;font-size:25px;line-height:1;font-weight:600;letter-spacing:-.04em;padding:0;box-shadow:0 1px 1px #ae718e;white-space:nowrap}
-#rail-descent:hover{background:#f7c7d7;color:#1008a0}
-@media(max-width:700px){#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{width:42vw;right:3%;top:22%;gap:10px}#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:17px}#play-controls[data-mode="climb"] button,#play-controls[data-mode="deck"] button,#play-controls[data-mode="approach"] button{font-size:14px;padding:9px;min-width:0}}
+#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{left:auto;bottom:auto;right:4%;top:13%;width:max-content;max-width:calc(100vw - 32px);flex-flow:column;align-items:flex-start;gap:9px}
+#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:clamp(13px,1.12vw,17px);line-height:1.55;letter-spacing:-.025em;max-width:100%;text-shadow:0 1px 2px #1008a0;order:-1;font-weight:400}
+#play-controls[data-mode="climb"] button,#play-controls[data-mode="approach"] button{font-size:clamp(12px,.95vw,15px);padding:7px 11px;border:1px solid #eee6f5;background:#1008a0dc;color:white}
+#play-controls[data-mode="climb"] button:hover,#play-controls[data-mode="approach"] button:hover{color:#1008a0;background:white}
+#play-controls[data-mode="deck"] button{font-size:13px;padding:3px 0;border:0;background:transparent;color:white;text-decoration:underline;text-underline-offset:3px}
+#play-controls[data-mode="deck"] button:hover{color:#a5d44b}
+#play-controls[data-mode="travel"]{display:none}
+#play-controls.sky-fallback{background:#1008a0;outline:6px solid #1008a0}
+#rail-descent{position:absolute;left:0;top:0;width:280px;height:54px;transform-origin:0 0;z-index:4;background:transparent;color:#1008a0;border:0;font-family:inherit;font-size:19px;line-height:1;font-weight:600;letter-spacing:-.04em;padding:0;box-shadow:none;white-space:nowrap}
+#rail-descent:hover,#rail-descent:focus-visible{background:transparent;color:#1008a0;text-decoration:underline;text-underline-offset:4px}
+#stair-transition{position:absolute;inset:0;z-index:6;pointer-events:none;background:#1008a0;opacity:0}
+@media(max-width:700px){#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{max-width:calc(100vw - 26px);gap:7px}#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:13px}#play-controls[data-mode="climb"] button,#play-controls[data-mode="approach"] button{font-size:12px;padding:6px 8px}}
 
-</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><button id="rail-descent" type="button" hidden>계단 내려오기 ↓</button><div id="play-controls"><button id="stair-action" type="button" hidden>계단으로 이동</button><button id="top-action" type="button" hidden>전망대로 이동 ↑</button><button id="drop-pillow" type="button" hidden>베개 던지기</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-ultra.js?v=2"></script><script src="./illustrated-portrait.js?v=1"></script><script>
+</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><button id="rail-descent" type="button" hidden>계단 내려오기 ↓</button><div id="play-controls"><button id="stair-action" type="button" hidden>계단으로 이동</button><button id="top-action" type="button" hidden>전망대로 이동 ↑</button><button id="drop-pillow" type="button" hidden>베개 던지기</button><span id="play-hint"></span></div><div id="stair-transition" aria-hidden="true"></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-ultra.js?v=2"></script><script src="./illustrated-portrait.js?v=1"></script><script>
 /* World objects: a solid staircase and textured pillows. */
   // Solid, gently rounded treads with a continuous smooth helical handrail.
   function buildStairMesh(cfg,makeMesh){
@@ -167,9 +172,9 @@ window.createCelestialWorld=function(){
   if(tex.a<.10)discard;
   gl_FragColor=tex;return;
  }
-  // Light pink painted mineral surface and a subtly smoother powder-coated metal handrail.
+  // Light lavender painted mineral surface and a subtly smoother powder-coated metal handrail.
   bool rail=uKind==5;
-  vec3 base=vec3(.97,.72,.80);
+  vec3 base=vec3(.80,.74,.98);
   float distanceToEye=length(uCamera-vWorld),grainFade=1./(1.+.043*distanceToEye*distanceToEye);
   float matte=(noise3(vLocal*12.)-.5)*.085+(noise3(vLocal*38.)-.5)*.07+(hash3(floor(vLocal*110.))-.5)*.055;
   float clouds=(noise3(vLocal*1.9)-.5)*.055;
@@ -184,7 +189,7 @@ window.createCelestialWorld=function(){
   float innerShade=1.-smoothstep(.53,1.20,r);
   float contact=rail?1.:1.-.11*innerShade-.075*treadEdge*max(n.y,0.);
   float underside=.93+.07*max(n.y,0.);
-  vec3 col=base*(.48+.52*diffuse+bounce)*contact*underside+vec3(1.,.89,.93)*spec;
+  vec3 col=base*(.48+.52*diffuse+bounce)*contact*underside+vec3(.94,.91,1.)*spec;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
  }`;
  function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
@@ -604,6 +609,7 @@ function drawCelestial(g,item,p,size,alpha,angle){
  stair.ground=(x,z)=>terrain(stair.x+x,stair.z+z)-stair.base;
  const stairAction=document.getElementById('stair-action'),topAction=document.getElementById('top-action'),railDescent=document.getElementById('rail-descent'),playControls=document.getElementById('play-controls'),dropButton=document.getElementById('drop-pillow'),playHint=document.getElementById('play-hint');
  let stairProgress=null,stairTarget=0,stairMotionLast=null,stairVelocity=0,approach=false,approachStage=0,approachWaypoints=[],exitStair=false,expressStair=false,deckPrepared=false,heldPillow=null,playLast=null,pillowHits=[];
+ let stairTravel=null,stairDirection=1;const stairTransition=document.getElementById('stair-transition');
  let stairGuide=false,stairGuideDone=false,guideAway=0,guideBubble=null;
  const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  function stairPoint(p){
@@ -614,13 +620,68 @@ function drawCelestial(g,item,p,size,alpha,angle){
   const q=stairPoint(0),a=stair.start;
   return {x:q.x+Math.sin(a)*3.6,z:q.z-Math.cos(a)*3.6,y:0};
  }
- function stairCamera(p,follow=true){
-  const previous=stairProgress===null?null:stairPoint(stairProgress);
+ function stairCamera(p,follow=true,direction=1,dt=1/60){
   stairProgress=Math.max(0,Math.min(stair.steps,p));const q=stairPoint(stairProgress);
   cx=q.x;cz=q.z;cy=q.y+stair.eye;
-  // Follow the curve without locking the visitor's freely chosen look direction.
-  if(follow&&previous&&!drag)yaw+=angleDelta(q.heading,previous.heading);
+  // Heading follows the direction of travel: descending faces the next lower tread.
+  if(follow&&!drag){
+   const heading=q.heading+(direction<0?Math.PI:0),look=direction<0?-.23:-.055;
+   yaw+=angleDelta(heading,yaw)*(1-Math.exp(-dt*9));
+   pitch+=(look-pitch)*(1-Math.exp(-dt*7));
+  }
   dirty=true;
+ }
+ const easeTravel=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ function setStairFade(v){stairTransition.style.opacity=String(Math.max(0,Math.min(1,v)))}
+ function setTravelPose(p,direction){
+  stairCamera(p,false);
+  yaw=stairPoint(p).heading+(direction<0?Math.PI:0);
+  pitch=direction<0?-.23:-.055;
+ }
+ function beginStairTravel(direction){
+  if(stairTravel||stairProgress===null)return;
+  if(heldPillow){heldPillow.state='return';heldPillow=null;dropButton.hidden=true}
+  drag=null;approach=false;exitStair=direction<0;expressStair=direction>0;stairVelocity=0;
+  stairTarget=direction>0?stair.steps:0;stairDirection=direction;
+  stairTravel={direction,from:stairProgress,start:null,yaw,pitch,jumped:false};
+  playControls.dataset.mode='travel';railDescent.hidden=true;
+ }
+ function updateStairTravel(now){
+  const a=stairTravel;if(!a)return;
+  if(a.start===null)a.start=now;
+  const t=Math.max(0,(now-a.start)/1000),d=a.direction;
+  const turn=d<0?.45:.18,walkEnd=turn+.62,cut=walkEnd+.24,reveal=cut+.30;
+  const origin=stairPoint(a.from),heading=origin.heading+(d<0?Math.PI:0),look=d<0?-.23:-.055;
+  const near=Math.min(2.6,d<0?a.from:stair.steps-a.from);
+  if(t<turn){
+   stairCamera(a.from,false);const f=easeTravel(t/turn);
+   yaw=a.yaw+angleDelta(heading,a.yaw)*f;pitch=a.pitch+(look-a.pitch)*f;
+  }else if(t<cut){
+   const f=easeTravel((t-turn)/(walkEnd-turn));
+   setTravelPose(a.from+d*near*f,d);
+   setStairFade(easeTravel((t-(walkEnd-.13))/(cut-walkEnd+.13)));
+  }else{
+   if(!a.jumped){
+    a.jumped=true;
+    // Skip the repetitive middle turns behind a short sky-colored dissolve.
+    setTravelPose(d>0?stair.steps:Math.min(2.2,Math.max(0,a.from-near)),d);
+    a.landing=stairProgress;
+   }
+   setStairFade(1-easeTravel((t-cut)/(reveal-cut)));
+   if(d>0){
+    if(t>=reveal){stairTravel=null;expressStair=false;stairTarget=stair.steps;setStairFade(0)}
+   }else{
+    const stepEnd=reveal+.64,finish=stepEnd+.56;
+    if(t<stepEnd){setTravelPose(a.landing*(1-easeTravel((t-reveal)/(stepEnd-reveal))),-1)}
+    else{
+     const q=stairPoint(0),e=entryPoint(),f=easeTravel((t-stepEnd)/(finish-stepEnd));
+     stairProgress=0;cx=q.x+(e.x-q.x)*f;cz=q.z+(e.z-q.z)*f;
+     cy=q.y+stair.eye+(Math.max(5.7,terrain(e.x,e.z)+stair.eye)-q.y-stair.eye)*f;
+     yaw=stairPoint(0).heading+Math.PI;pitch=-.23+.19*f;dirty=true;
+     if(t>=finish){stairProgress=null;stairTravel=null;exitStair=false;expressStair=false;stairTarget=0;stairDirection=1;setStairFade(0)}
+    }
+   }
+  }
  }
  function routeToEntry(){
   const e=entryPoint(),dx=e.x-cx,dz=e.z-cz,dist2=dx*dx+dz*dz||1;
@@ -630,15 +691,13 @@ function drawCelestial(g,item,p,size,alpha,angle){
   for(let i=0;i<=n;i++){const t=a+d*i/n;q.push({x:stair.x+r*Math.cos(t),z:stair.z+r*Math.sin(t)})}q.push(e);return q;
  }
  function stairCommand(){
-  if(stairProgress!==null){
-   if(stairTarget===0&&stairProgress<.025){exitStair=true;stairVelocity=0;return}
-   stairTarget=0;exitStair=true;expressStair=true;return;
-  }
+  if(stairTravel)return;
+  if(stairProgress!==null){beginStairTravel(-1);return}
   approach=!approach;approachStage=0;
   if(approach){approachWaypoints=routeToEntry();stairGuideDone=true;stairGuide=false;rabbit.key=null;rabbit.wait=0;selectRabbitTarget()}
  }
  stairAction.onclick=()=>{stairAction.blur();stairCommand()};
- topAction.onclick=()=>{topAction.blur();if(stairProgress!==null){exitStair=false;expressStair=true;stairTarget=stair.steps}};
+ topAction.onclick=()=>{topAction.blur();beginStairTravel(1)};
  railDescent.onclick=()=>{railDescent.blur();stairCommand()};
  function stairCloudBounds(){
   const result=[];
@@ -662,7 +721,7 @@ function drawCelestial(g,item,p,size,alpha,angle){
  }
  function updateRailButton(atTop){
   railDescent.hidden=true;
-  if(!atTop||exitStair)return false;
+  if(!atTop||exitStair||stairTravel)return false;
   const a=stair.start+stair.turn+stair.turn/stair.steps*3.2,y=stair.base+stair.steps*stair.rise+1.12;
   const point=(r,h)=>projectNear(stair.x+Math.cos(a)*r+Math.sin(a)*.095,y+h,stair.z+Math.sin(a)*r-Math.cos(a)*.095);
   for(const pair of [[2.35,3.13],[2.60,3.38],[1.85,2.63],[1.25,2.03],[.70,1.48]]){
@@ -683,7 +742,7 @@ const floatingPillows=Array.from({length:12},(_,i)=>{
 });
  function prepareDeckPillows(){
   deckPrepared=true;
-  const q=stairPoint(stair.steps),head=yaw,angles=[-.37,.04,.38,1.44,2.45,-2.65,-1.48,-.92];
+  const q=stairPoint(stair.steps),head=yaw,angles=[-.54,-.18,.19,1.58,2.45,-2.65,-1.48,-.92];
   for(let j=0;j<angles.length;j++){
    const p=floatingPillows[j+4],a=head+angles[j],d=6.3+(j%4)*1.35,h=[.9,1.4,.5,1.3,.55,1.7,.8,1.4][j];
    p.deckHome=[q.x+Math.sin(a)*d,q.y+stair.eye+h,q.z+Math.cos(a)*d];
@@ -720,12 +779,11 @@ const floatingPillows=Array.from({length:12},(_,i)=>{
 function playUpdate(now){
  const t=now/1000,dt=playLast===null?0:Math.min(.08,Math.max(0,t-playLast));playLast=t;
   const atTop=stairProgress!==null&&stairProgress>=stair.steps-.025;
- if(atTop&&!deckPrepared)prepareDeckPillows();
+ if(atTop&&!deckPrepared&&(!stairTravel||stairTravel.direction>0&&stairTravel.jumped))prepareDeckPillows();
  if(stairProgress===null&&deckPrepared){deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;}
- const actionLabel=stairProgress!==null?(exitStair?'내려가는 중':'계단 내려오기 ↓'):approach?'이동 취소':'계단으로 이동';if(stairAction.textContent!==actionLabel)stairAction.textContent=actionLabel;
- topAction.hidden=stairProgress===null||atTop||exitStair;
- const topLabel=expressStair&&!exitStair?'전망대로 이동 중':'전망대로 이동 ↑';if(topAction.textContent!==topLabel)topAction.textContent=topLabel;
- playControls.dataset.mode=atTop?'deck':stairProgress!==null?'climb':approach?'approach':'ground';
+ const actionLabel=stairProgress!==null?'계단 내려오기 ↓':approach?'이동 취소':'계단으로 이동';if(stairAction.textContent!==actionLabel)stairAction.textContent=actionLabel;
+ topAction.hidden=!!stairTravel||stairProgress===null||atTop;
+ playControls.dataset.mode=stairTravel?'travel':atTop?'deck':stairProgress!==null?'climb':approach?'approach':'ground';
  const list=[];pillowHits=[];
  for(const p of floatingPillows){
   const a=p.id*2.4,t0=reducedSky?0:t;
@@ -777,8 +835,9 @@ function playUpdate(now){
  }
  if(stairsInView)guideAway=0;
  const railVisible=updateRailButton(atTop);
- stairAction.hidden=railVisible||!(stairsInView||approach||stairProgress!==null);
- const hint=heldPillow?'베개를 잡고 드래그한 뒤\n놓아서 던져보세요.\n클릭 또는 Space도 가능해요.':atTop?'마우스로 드래그해\n풍경을 둘러보세요.\n떠 있는 베개를 잡아\n하늘로 던져보세요.':stairProgress!==null?(exitStair?'계단을 내려가는 중이에요.':expressStair?'전망대로 올라가는 중이에요.':'방향키 ↑↓ 또는 스크롤로\n계단을 오르내려 보세요.') :approach?'계단으로 이동하고 있어요.':pillowHits.some(v=>v.x>=0&&v.x<=W&&v.y>=0&&v.y<=H)?'베개를 클릭하면 잡을 수 있어요':'';if(playHint.textContent!==hint)playHint.textContent=hint;
+ stairAction.hidden=!!stairTravel||railVisible||!(stairsInView||approach||stairProgress!==null);
+ const hint=stairTravel?'':heldPillow?'베개를 드래그한 뒤 놓아 던져보세요.\n클릭 또는 Space로도 던질 수 있어요.':atTop?'드래그해 풍경을 둘러보세요.\n베개를 잡아 하늘로 던져보세요.':stairProgress!==null?'방향키 ↑↓ 또는 스크롤로\n계단을 오르내려 보세요.':approach?'계단으로 이동하고 있어요.':pillowHits.some(v=>v.x>=0&&v.x<=W&&v.y>=0&&v.y<=H)?'베개를 클릭하면 잡을 수 있어요':'';
+ if(playHint.textContent!==hint)playHint.textContent=hint;
 
  return {stair,pillows:list,pillowImage:pillowAtlas};
 }
@@ -809,7 +868,7 @@ function stairHit(x,y){
    for(let i=0;i<idx.length;i+=3){
     const ids=idx.slice(i,i+3),n=[3,4,5].map(k=>(pos[ids[0]][k]+pos[ids[1]][k]+pos[ids[2]][k])/3);
     const rail=i>=railStart,light=(.53+.47*(.65+.35*(-n[0]*.48+n[1]*.86-n[2]*.30))+.08*Math.max(0,n[0]*.5-n[1]*.1+n[2]*.7))*(.94+.06*Math.max(0,n[1]));
-    faces.push({ids,n,rail,color:'rgb('+[.97,.72,.80].map(x=>Math.round(Math.min(1,x*light)*255)).join(',')+')'});
+    faces.push({ids,n,rail,color:'rgb('+[.80,.74,.98].map(x=>Math.round(Math.min(1,x*light)*255)).join(',')+')'});
    }return {pos,faces};
   });
   const {pos,faces}=fallbackStair;
@@ -909,6 +968,45 @@ function drawStairGuideBubble(g){
  const tip=Math.max(x+10,Math.min(x+w-10,guideBubble.x));g.beginPath();g.moveTo(tip-5,y+h-1);g.lineTo(tip,y+h+7);g.lineTo(tip+5,y+h-1);g.closePath();g.fill();
  g.fillStyle='#1008a0';g.textAlign='center';g.textBaseline='middle';g.fillText(message,x+w/2,y+h/2);g.restore();
 }
+let hintMask=null,hintMaskCtx=null,hintLayoutLast=-Infinity,hintLayoutMode='',hintAnchor=null;
+function layoutPlayControls(now){
+ const mode=playControls.dataset.mode;
+ if(mode==='ground'||mode==='travel'){
+  if(hintLayoutMode!==mode){playControls.style.left='';playControls.style.top='';playControls.style.right='';playControls.classList.remove('sky-fallback');hintAnchor=null}
+  hintLayoutMode=mode;return;
+ }
+ if(hintLayoutMode!==mode){hintLayoutMode=mode;hintAnchor=null;hintLayoutLast=-Infinity}
+ if(now-hintLayoutLast<95)return;
+ hintLayoutLast=now;
+ const w=playControls.offsetWidth,h=playControls.offsetHeight;if(!w||!h||!skyBoundary)return;
+ if(!hintMask){hintMask=document.createElement('canvas');hintMaskCtx=hintMask.getContext('2d',{willReadFrequently:true})}
+ const mw=Math.ceil(W/12),mh=Math.ceil(H/12);
+ if(hintMask.width!==mw||hintMask.height!==mh){hintMask.width=mw;hintMask.height=mh}
+ hintMaskCtx.clearRect(0,0,mw,mh);hintMaskCtx.drawImage(stickerCanvas,0,0,mw,mh);
+ const pixels=hintMaskCtx.getImageData(0,0,mw,mh).data;
+ const gap=12,minX=18,maxX=Math.max(minX,W-w-24),minY=65,maxY=Math.max(minY,H-h-22);
+ function clear(x,y){
+  if(x<minX||x>maxX||y<minY||y>maxY)return false;
+  const {step,skyline}=skyBoundary;
+  for(let i=Math.max(0,Math.floor((x-gap)/step));i<=Math.min(skyline.length-1,Math.ceil((x+w+gap)/step));i++)if(y+h+gap>skyline[i])return false;
+  for(let j=Math.max(0,Math.floor((y-gap)*mh/H));j<Math.min(mh,Math.ceil((y+h+gap)*mh/H));j++)
+   for(let i=Math.max(0,Math.floor((x-gap)*mw/W));i<Math.min(mw,Math.ceil((x+w+gap)*mw/W));i++)
+    if(pixels[(j*mw+i)*4+3]>18)return false;
+  return true;
+ }
+ const preferred={x:Math.max(minX,maxX-W*.025),y:Math.min(maxY,Math.max(minY,H*.17))};
+ let anchor=hintAnchor&&clear(hintAnchor.x,hintAnchor.y)?hintAnchor:null;
+ if(!anchor){
+  const options=[preferred];
+  for(let y=minY;y<=maxY;y+=22)for(let x=maxX;x>=minX;x-=28)options.push({x,y});
+  options.sort((a,b)=>Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)*1.15-(Math.abs(b.x-preferred.x)+Math.abs(b.y-preferred.y)*1.15));
+  anchor=options.find(q=>clear(q.x,q.y));
+ }
+ // Only if the visitor deliberately looks into a completely filled view, preserve legibility with matching sky color.
+ playControls.classList.toggle('sky-fallback',!anchor);
+ hintAnchor=anchor||null;
+ const q=anchor||preferred;playControls.style.right='auto';playControls.style.left=q.x+'px';playControls.style.top=q.y+'px';
+}
 function animateSky(now){
  const g=stickerCtx;g.clearRect(0,0,W,H);
  if(!skyBoundary)return;
@@ -927,6 +1025,7 @@ function animateSky(now){
  drawRabbit(g,now);
  drawWorldObjects(g,extras);
  drawStairGuideBubble(g);
+ layoutPlayControls(now);
 }
 let lastSkyFrame=-Infinity;
  function loop(now=0){
@@ -945,26 +1044,26 @@ let lastSkyFrame=-Infinity;
     dirty=true;
    }
   }
-  if(stairProgress!==null){
+  if(stairTravel)updateStairTravel(now);
+  else if(stairProgress!==null){
    const delta=stairTarget-stairProgress;
    if(Math.abs(delta)>.001){
-    const goal=Math.sign(delta)*Math.min(expressStair||exitStair?8.4:4.2,Math.sqrt(2*(expressStair||exitStair?18:9)*Math.abs(delta)));
+    const direction=Math.sign(delta);stairDirection=direction;
+    const goal=direction*Math.min(6.0,Math.sqrt(2*14*Math.abs(delta)));
     stairVelocity+=(goal-stairVelocity)*(1-Math.exp(-dt*8));
-    const step=Math.sign(delta)*Math.min(Math.abs(delta),Math.max(.04,Math.abs(stairVelocity))*dt);
-    stairCamera(stairProgress+step,true);
-   }else{stairVelocity=0;if(stairProgress!==stairTarget)stairCamera(stairTarget,true);if(!exitStair)expressStair=false;}
-   if(exitStair&&stairProgress<=.001&&stairTarget===0){
-    const entry=entryPoint(),dx=entry.x-cx,dz=entry.z-cz,dist=Math.hypot(dx,dz);
-    if(dist<.08){stairProgress=null;exitStair=false;expressStair=false;stairVelocity=0;}
-    else {const step=Math.min(dist,dt*5.8);cx+=dx/dist*step;cz+=dz/dist*step;cy+=(Math.max(5.7,terrain(cx,cz)+stair.eye)-cy)*(1-Math.exp(-dt*4));dirty=true;}
-   }
+    const step=direction*Math.min(Math.abs(delta),Math.max(.04,Math.abs(stairVelocity))*dt);
+    stairCamera(stairProgress+step,true,direction,dt);
+    if(stairProgress>=stair.steps-.001&&stairTarget===stair.steps){stairCamera(stair.steps,false);yaw=stairPoint(stair.steps).heading;pitch=-.055;stairVelocity=0;}
+   }else{stairVelocity=0;if(stairProgress!==stairTarget)stairCamera(stairTarget,false,stairDirection);}
   }
+
  updatePortraitGaze(dt);
  const repaint=dirty;if(repaint)render();
  if(repaint||now-lastSkyFrame>33){lastSkyFrame=now;updateSkyLabels(now);animateSky(now)}
  requestAnimationFrame(loop);
 }loop();
  canvas.onpointerdown=e=>{
+  if(stairTravel)return;
   if(e.button!==0&&e.pointerType==='mouse')return;
   const now=performance.now();
   drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,started:now,lastTime:now,peak:0,throwing:!!heldPillow,pillow:heldPillow?null:pillowAt(e.clientX,e.clientY)};
@@ -992,18 +1091,16 @@ let lastSkyFrame=-Infinity;
  };
  canvas.onpointercancel=()=>drag=null;
  function move(d){
+  if(stairTravel)return;
   if(stairProgress!==null){
-   if(exitStair&&d<0)return;
-   if(exitStair&&d>0){exitStair=false;expressStair=false;stairCamera(stairProgress,false)}
-   if(expressStair&&!exitStair){expressStair=false;stairTarget=stairProgress;}
    if(d<0&&stairProgress<=.02&&stairTarget<=.02){stairCommand();return}
-   stairTarget=Math.max(0,Math.min(stair.steps,stairTarget+d*1.65));return;
+   stairTarget=Math.max(0,Math.min(stair.steps,stairTarget+d*2.0));return;
   }
   approach=false;cx+=Math.sin(yaw)*d;cz+=Math.cos(yaw)*d;cx=Math.max(-58,Math.min(58,cx));cz=Math.max(-44,Math.min(58,cz));cy=Math.max(5.7,terrain(cx,cz)+2.2);dirty=true;
  }
  canvas.onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY)*Math.min(stairProgress!==null?5.5:2.5,Math.max(.1,Math.abs(e.deltaY)*(stairProgress!==null?.023:.015))))};
- addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(e.code==='Space'&&heldPillow){throwPillow();e.preventDefault();return}if(e.key==='ArrowUp'||e.key==='w')move(1.8);else if(e.key==='ArrowDown'||e.key==='s')move(-1.8);else if(e.key==='ArrowLeft'||e.key==='a'){yaw-=.12;dirty=true}else if(e.key==='ArrowRight'||e.key==='d'){yaw+=.12;dirty=true}else return;e.preventDefault()});
- document.getElementById('reset').onclick=()=>{document.getElementById('reset').blur();if(heldPillow){heldPillow.state='return';heldPillow=null;dropButton.hidden=true}stairProgress=null;stairTarget=0;stairVelocity=0;approach=false;exitStair=false;expressStair=false;deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;stairGuide=false;stairGuideDone=false;guideAway=0;guideBubble=null;rabbit.key=null;cx=0;cz=-18;yaw=0;pitch=.035;cy=5.7;dirty=true};
+ addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(stairTravel)return;if(e.code==='Space'&&heldPillow){throwPillow();e.preventDefault();return}if(e.key==='ArrowUp'||e.key==='w')move(1.8);else if(e.key==='ArrowDown'||e.key==='s')move(-1.8);else if(e.key==='ArrowLeft'||e.key==='a'){yaw-=.12;dirty=true}else if(e.key==='ArrowRight'||e.key==='d'){yaw+=.12;dirty=true}else return;e.preventDefault()});
+ document.getElementById('reset').onclick=()=>{document.getElementById('reset').blur();if(heldPillow){heldPillow.state='return';heldPillow=null;dropButton.hidden=true}stairTravel=null;stairDirection=1;setStairFade(0);stairProgress=null;stairTarget=0;stairVelocity=0;approach=false;exitStair=false;expressStair=false;deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;stairGuide=false;stairGuideDone=false;guideAway=0;guideBubble=null;rabbit.key=null;cx=0;cz=-18;yaw=0;pitch=.035;cy=5.7;dirty=true};
 const rowByKey=new Map(rows.map(r=>[r.key,r]));
 const writerMode=new URLSearchParams(location.search).get('writer')==='1';
 const writerButton=document.getElementById('writer-toggle');
