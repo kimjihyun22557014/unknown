@@ -1042,12 +1042,8 @@ function initCreamArt(){
   return {surface,x,y,w,h};
  }
  const hand=piece(830,52,1218,1020,false);
- // The source arm was intentionally cut at the page edge. When a viewpoint
- // exposes that cut, soften just the far end instead of leaving a sharp seam.
- const faded=document.createElement('canvas');faded.width=hand.w;faded.height=hand.h;
- const fg=faded.getContext('2d');fg.drawImage(hand.surface,0,0);fg.globalCompositeOperation='destination-in';
- const fade=fg.createLinearGradient(hand.w-155,0,hand.w,0);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(1,'rgba(255,255,255,0)');fg.fillStyle=fade;fg.fillRect(0,0,hand.w,hand.h);
- creamArt={hand,faded,cream:piece(830,1018,310,317,true),tipX:920,tipY:1050,baseY:1326};
+ // Keep the original artwork opaque all the way to its cropped right edge.
+ creamArt={hand,cream:piece(830,1018,310,317,true),tipX:920,tipY:1050,baseY:1326};
 }
 function creamMotion(now){
  const t=reducedSky?1.7:Math.max(0,now/1000)+.68;
@@ -1100,11 +1096,14 @@ function creamHandPlacement(now){
  const y=v.q.y-((baseY-tipY)*Math.max(.045,m.level))*scale-m.lift*v.q.k;
  const left=x+(830-tipX)*scale,top=y+(52-tipY)*scale;
  const naturalRight=x+(2048-tipX)*scale;
- // Extend only the cropped end of the forearm near the right border, avoiding a
- // visibly chopped-off wrist in wider screens. The fingers retain their shape.
- const right=naturalRight>W-220&&naturalRight<W?W+2:naturalRight;
- if(right<0||left>W||y<0||top>H)return null;
- return {m,v,x,y,scale,left,top,right,naturalRight,w:right-left,h:y-top+25*scale};
+ // The surreal arm always enters from beyond the right-hand screen edge.
+ // Keep the hand and nozzle anchored to the cream; only the far forearm extends.
+ // Once the hand leaves the view to the left, retire the entire object instead
+ // of leaving a disconnected strip across the landscape.
+ const right=Math.max(naturalRight,W+3);
+ if(x+250*scale<=0||left>W||y<0||top>H)return null;
+ const exitOpacity=creamEase((x+250*scale)/Math.max(1,180*scale));
+ return {m,v,x,y,scale,left,top,right,naturalRight,exitOpacity,w:right-left,h:y-top+25*scale};
 }
 function creamCloudBounds(now){
  if(!creamHandImage.complete||!creamHandImage.naturalWidth)return [];
@@ -1129,16 +1128,16 @@ function drawCreamHand(g,now){
  beads.sort((a,b)=>(creamProjectedSite(b.site)?.q.depth||0)-(creamProjectedSite(a.site)?.q.depth||0));
  for(const d of beads)creamDollop(g,d.site,d.p,d.opacity);
  const p=creamHandPlacement(now);if(!p)return;
- const {v,x,y,scale,naturalRight,right}=p,{hand,tipX,tipY}=creamArt;
+ const {v,x,y,scale,right,exitOpacity}=p,{hand,tipX,tipY}=creamArt;
  const left=x+(hand.x-tipX)*scale,top=y+(hand.y-tipY)*scale;
  if(rabbitOccluded(m.x,v.y+7,m.z))return;
- g.save();g.globalAlpha=v.opacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.save();g.globalAlpha=v.opacity*exitOpacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  // Gentle squeezing pulse: the fabric moves a few pixels while the nozzle
  // continues to touch the cream's top. Keep the artist's hand silhouette.
  const pressure=m.moving?0:Math.sin(m.growth*Math.PI*6)*.012;
  const split=1480-hand.x,firstW=split*scale*(1+pressure),rest=hand.w-split;
  g.drawImage(hand.surface,0,0,split,hand.h,left,top,firstW,hand.h*scale);
- g.drawImage(right===naturalRight&&naturalRight<W-15?creamArt.faded:hand.surface,split,0,rest,hand.h,left+firstW,top,Math.max(1,right-left-firstW),hand.h*scale);
+ g.drawImage(hand.surface,split,0,rest,hand.h,left+firstW,top,Math.max(1,right-left-firstW),hand.h*scale);
  g.restore();
 }
 
