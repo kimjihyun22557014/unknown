@@ -395,6 +395,26 @@ const portraitEyeDefs=[
  {iris:1158,radius:70,outline:[[1044,1207],[1051,1186],[1069,1169],[1093,1156],[1124,1148],[1150,1146],[1176,1148],[1203,1155],[1231,1171],[1257,1190],[1279,1209],[1256,1218],[1227,1227],[1198,1233],[1164,1236],[1130,1235],[1101,1231],[1075,1224],[1054,1217]]}
 ];
 let portraitPatches=null,portraitGaze=0,portraitGazeFrame=0;
+let portraitBlinkFrame=0,portraitBlinkAge=-1,portraitBlinkWait=2.2+Math.random()*1.4;
+const blinkEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function updatePortraitBlink(dt){
+ // Short, asynchronous natural blinks, with a faster closing than opening.
+ if(!portrait.naturalWidth)return;
+ if(portraitBlinkAge<0){
+  portraitBlinkWait-=dt;
+  if(portraitBlinkWait<=0)portraitBlinkAge=0;
+ }else portraitBlinkAge+=dt;
+ let f=0;
+ if(portraitBlinkAge>=0){
+  const age=portraitBlinkAge;
+  if(age<.105)f=blinkEase(age/.105);
+  else if(age<.145)f=1;
+  else if(age<.31)f=1-blinkEase((age-.145)/.165);
+  else{portraitBlinkAge=-1;portraitBlinkWait=3.3+Math.random()*3.8}
+ }
+ const frame=Math.round(f*40);
+ if(frame!==portraitBlinkFrame){portraitBlinkFrame=frame;dirty=true}
+}
 function eyeScanline(points,y){
  const xs=[];
  for(let i=0;i<points.length;i++){
@@ -429,8 +449,8 @@ function eyeEdgeDistance(x,y,outline){
 function initPortraitPatches(){
  if(portraitPatches||!portrait.naturalWidth)return;
  portraitPatches=portraitEyeDefs.map(def=>{
-  const x=Math.floor(Math.min(...def.outline.map(p=>p[0])))-2,y=Math.floor(Math.min(...def.outline.map(p=>p[1])))-2;
-  const w=Math.ceil(Math.max(...def.outline.map(p=>p[0])))-x+3,h=Math.ceil(Math.max(...def.outline.map(p=>p[1])))-y+3;
+  const x=Math.floor(Math.min(...def.outline.map(p=>p[0])))-13,y=Math.floor(Math.min(...def.outline.map(p=>p[1])))-40;
+  const w=Math.ceil(Math.max(...def.outline.map(p=>p[0])))-x+14,h=Math.ceil(Math.max(...def.outline.map(p=>p[1])))-y+37;
   const surface=document.createElement('canvas');surface.width=w;surface.height=h;
   const g=surface.getContext('2d',{willReadFrequently:true});
   g.drawImage(portrait,x,y,w,h,0,0,w,h);
@@ -447,11 +467,16 @@ function initPortraitPatches(){
     feather[j*w+i]=t*t*(3-2*t);
    }
   }
-  return {x,y,w,h,def,surface,g,base,output,rows,feather,last:null};
+  // Vertical aperture bounds, used to move the original illustrated eyelids.
+  const transposed=def.outline.map(([px,py])=>[py,px]);
+  const columns=Array.from({length:w},(_,i)=>eyeScanline(transposed,x+i+.5));
+  const blinkOutput=g.createImageData(w,h);
+  return {x,y,w,h,def,surface,g,base,output,rows,feather,columns,blinkOutput,last:null};
  });
 }
-function warpPortraitEye(p,frame){
- if(p.last===frame)return;p.last=frame;
+function warpPortraitEye(p,frame,blink=0){
+ const key=frame+':'+blink;
+ if(p.last===key)return;p.last=key;
  const {x,w,h,def,g,base,output,rows,feather}=p,src=base.data,dst=output.data;
  dst.set(src);
  const amount=frame*.60; // about 19 source pixels: a gentle, believable glance
@@ -468,7 +493,28 @@ function warpPortraitEye(p,frame){
    for(let c=0;c<3;c++)dst[k+c]=src[k+c]+(src[a+c]*(1-frac)+src[b+c]*frac-src[k+c])*blend;
   }
  }
- g.putImageData(output,0,0);
+ if(!blink){g.putImageData(output,0,0);return}
+ // The eye closes in place: upper lid travels down, lower lid rises slightly.
+ // Warp the artist's own skin, eyeshadow, dark lashes and iris together. Nothing
+ // is painted over with an unrelated color or a synthetic eye shape.
+ const b=p.blinkOutput.data,closed=blink/40,top=p.y+.5,bottom=p.y+h-.5;
+ b.set(dst);
+ for(let i=0;i<w;i++){
+  const column=p.columns[i];if(!column)continue;
+  const [U,L]=column,H=L-U;if(H<2)continue;
+  const amount=closed*.999;
+  const u=U+H*.80*amount,l=L-H*.20*amount;
+  for(let j=0;j<h;j++){
+   const yy=p.y+j+.5;let source;
+   if(yy<u)source=top+(yy-top)*(U-top)/Math.max(.01,u-top);
+   else if(yy>l)source=L+(yy-l)*(bottom-L)/Math.max(.01,bottom-l);
+   else source=closed>.98?U-.5:U+(yy-u)*H/Math.max(.01,l-u);
+   const sy=Math.max(0,Math.min(h-1,source-top)),j0=Math.floor(sy),j1=Math.min(h-1,j0+1),t=sy-j0;
+   const k=(j*w+i)*4,a=(j0*w+i)*4,c=(j1*w+i)*4;
+   for(let ch=0;ch<4;ch++)b[k+ch]=dst[a+ch]*(1-t)+dst[c+ch]*t;
+  }
+ }
+ g.putImageData(p.blinkOutput,0,0);
 }
 function updatePortraitGaze(dt){
  // Turning right moves the observer to the portrait's right; the gaze follows
@@ -484,11 +530,11 @@ function drawIllustratedPortrait(g,face){
  const crop=portraitCrop,k=face.w/crop.w;
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  g.drawImage(portrait,crop.x,crop.y,crop.w,crop.h,face.left,face.top,face.w,face.h);
- if(!portraitGazeFrame)return;
+ if(!portraitGazeFrame&&!portraitBlinkFrame)return;
  initPortraitPatches();
  if(!portraitPatches)return;
  for(const patch of portraitPatches){
-  warpPortraitEye(patch,portraitGazeFrame);
+  warpPortraitEye(patch,portraitGazeFrame,portraitBlinkFrame);
   g.drawImage(patch.surface,face.left+(patch.x-crop.x)*k,face.top+(patch.y-crop.y)*k,patch.w*k,patch.h*k);
  }
 }
@@ -1084,6 +1130,7 @@ let lastSkyFrame=-Infinity;
   updateHeldLook(dt);
 
  updatePortraitGaze(dt);
+ updatePortraitBlink(dt);
  const repaint=dirty;if(repaint)render();
  if(repaint||heldPillow||now-lastSkyFrame>33){lastSkyFrame=now;updateSkyLabels(now);animateSky(now)}
  requestAnimationFrame(loop);
