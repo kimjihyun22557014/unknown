@@ -5,7 +5,7 @@
 #reset{font-size:13px;padding:7px 12px}
 footer{justify-content:flex-end}
 #sky-text{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#intro{left:0;top:0;width:min(680px,44vw);will-change:transform,opacity}
+#intro{left:0;top:0;width:max-content;max-width:min(680px,34vw);will-change:transform,opacity}
 .sky-cloud{position:absolute;left:0;top:0;width:max-content;max-width:90vw;color:#fff;text-align:center;font-size:clamp(12px,1.08vw,16px);line-height:1.55;font-weight:400;pointer-events:none;will-change:transform,opacity}
 .sky-cloud span{display:block;white-space:nowrap}
 .sky-cloud span:nth-child(1){transform:translateX(-8%)}
@@ -17,7 +17,7 @@ footer{justify-content:flex-end}
 #unknown-cloud{font-size:clamp(11px,.95vw,14px)}
 #owner-cloud{font-size:clamp(12px,1.1vw,16px)}
 #growth-cloud{font-size:clamp(12px,1.05vw,15px)}
-@media(max-width:800px){#intro{width:88vw;font-size:11px;line-height:1.45}.sky-cloud{font-size:11px;line-height:1.4}#reset{font-size:12px;padding:6px 10px}}
+@media(max-width:800px){#intro{width:84vw;max-width:84vw;font-size:11px;line-height:1.45}.sky-cloud{font-size:11px;line-height:1.4}#reset{font-size:12px;padding:6px 10px}}
 
 #writer-controls{display:flex;gap:9px;align-items:center;pointer-events:auto}
 #writer-toggle{font-size:12px;padding:7px 10px}
@@ -262,7 +262,7 @@ let c=1,ss=0,cp=1,sp=0,focal=1;
 function project(x,y,z){let dx=x-cx,dz=z-cz,dy=y-cy,xx=dx*c-dz*ss,zz=dx*ss+dz*c,yy=dy*cp-zz*sp,depth=zz*cp+dy*sp;if(depth<2)return null;let k=focal/depth;return{x:W*.5+xx*k,y:H*.43-yy*k,k,depth}}
 // Sky labels use world-space directions (an infinite sky), not screen-fixed positions.
 const skyItems=[
- {el:intro,kind:'intro',sx:.08,sy:.06},
+ {el:intro,kind:'intro',sx:.13,sy:.06},
  {el:document.getElementById('explore-cloud'),sx:.84,sy:.115},
  {el:document.getElementById('read-cloud'),sx:.56,sy:.035,compactAngle:-1.05},
  {el:document.getElementById('unknown-cloud'),sx:.82,sy:.29,compactAngle:1.10},
@@ -274,7 +274,7 @@ function skyDirection(item){
  if(W<=800&&item.compactAngle!==undefined){angle=item.compactAngle;elev=.32}
  if(angle!==undefined)return [Math.sin(angle)*Math.cos(elev),Math.sin(elev),Math.cos(angle)*Math.cos(elev)];
  let sx=item.sx,sy=item.sy;
- if(W<=800){if(item.kind==='intro'){sx=.06;sy=.07}else{sx=.71;sy=.35}}
+ if(W<=800){if(item.kind==='intro'){sx=.09;sy=.08}else{sx=.71;sy=.35}}
  const home=.035,xx=(W*sx-W*.5)/focal,yy=(H*.43-H*sy)/focal;
  return [xx,yy*Math.cos(home)+Math.sin(home),Math.cos(home)-yy*Math.sin(home)];
 }
