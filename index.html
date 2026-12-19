@@ -539,7 +539,10 @@ function drawIllustratedPortrait(g,face){
  }
 }
 function backgroundPortrait(visible){
- if(!portrait.naturalWidth)return null;
+ // Suppress the entire portrait (including animated eye patches) on downward views.
+ if(!portrait.naturalWidth||pitch<=-.32)return null;
+ const fadeIn=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+ const viewFade=fadeIn((pitch+.32)/.17);
  const p=projectSky([8/53,0,1]);if(!p)return null;
  const w=Math.min(W*.28,focal*17.5/53),h=w*portraitCrop.h/portraitCrop.w;
  const left=p.x-w/2;if(left>W||left+w<0)return null;
@@ -580,7 +583,11 @@ function backgroundPortrait(visible){
  // Leave a strip of cheek below the lower eyelids. Fade before the bottom
  // of the source crop could emerge on the downhill side.
  const top=high-h*.865,bottom=top+h;
- const opacity=Math.min(1,Math.max(0,(bottom-low-1)/Math.max(1,h*.045)));
+ // Check the highest corner after the terrain lean, even on narrow screens.
+ const clearance=top-Math.abs(lean)*w*.5-2;
+ if(clearance<=0)return null;
+ const opacity=viewFade*fadeIn(clearance/Math.max(12,h*.22))*
+  Math.min(1,Math.max(0,(bottom-low-1)/Math.max(1,h*.045)));
  if(opacity<=0||top-w*.07>H||bottom+w*.07<0)return null;
  return {x:p.x,w,h,left,top,bottom,ridge,opacity,lean};
 }
