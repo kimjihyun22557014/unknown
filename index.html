@@ -543,47 +543,54 @@ function backgroundPortrait(visible){
  const p=projectSky([8/53,0,1]);if(!p)return null;
  const w=Math.min(W*.28,focal*17.5/53),h=w*portraitCrop.h/portraitCrop.w;
  const left=p.x-w/2;if(left>W||left+w<0)return null;
- const count=Math.ceil(w/3)+1,ridge=[];
- // Intersect each screen-column plane with the actual continuous height field.
- // Solving horizontal perspective with pitch prevents the old detached lower edge.
- for(let i=0;i<count;i++){
-  const x=left+w*i/(count-1),u=(x-W*.5)/focal;let limit=Infinity;
-  for(let z=2;z<=165;z+=.85){
-   let xx=u*z*cp,wx,wz,y;
-   for(let k=0;k<3;k++){wx=cx+xx*c+z*ss;wz=cz-xx*ss+z*c;y=terrain(wx,wz);xx=u*(z*cp+(y-cy)*sp)}
-   wx=cx+xx*c+z*ss;wz=cz-xx*ss+z*c;
-   if(wx<-69.5||wx>69.5||wz<-54||wz>69)continue;
-   const q=project(wx,terrain(wx,wz),wz);if(q&&Math.abs(q.x-x)<5)limit=Math.min(limit,q.y);
+ const count=Math.max(3,Math.ceil(w/2)+1),step=w/(count-1);
+ const ridge=Array.from({length:count},(_,i)=>({x:left+i*step,y:Infinity}));
+ // Upper envelope of the actual rotated labels, including the spaces
+ // between adjacent samples. Never let a terrain estimate override ink.
+ for(const {p,w:tw,hh,angle,glyph} of visible){
+  const co=Math.cos(angle),si=Math.sin(angle);
+  const rx=tw*.5+(glyph?3:1),ry=hh*(glyph ? .65 : .5)+1;
+  const span=Math.abs(co)*rx+Math.abs(si)*ry+step;
+  const first=Math.max(0,Math.ceil((p.x-span-left)/step));
+  const last=Math.min(count-1,Math.floor((p.x+span-left)/step));
+  for(let i=first;i<=last;i++){
+   const dx=ridge[i].x-p.x;
+   let y=-Math.abs(si)*rx-Math.abs(co)*ry;
+   if(Math.abs(co)>.001)y=Math.max(y,(dx*si- Math.sign(co)*(ry+step*Math.abs(si)))/co);
+   if(Math.abs(si)>.001)y=Math.max(y,(-dx*co-Math.sign(si)*(rx+step*Math.abs(co)))/si);
+   ridge[i].y=Math.min(ridge[i].y,p.y+y-1);
   }
-  ridge.push({x,y:limit,textY:Infinity});
  }
- // Align the photo's occlusion with the visible written hill, not an invisible solid surface.
- for(const {p,w:tw,hh,angle} of visible){
-  const ex=(Math.abs(Math.cos(angle))*tw+Math.abs(Math.sin(angle))*hh)/2+9;
-  const ey=(Math.abs(Math.sin(angle))*tw+Math.abs(Math.cos(angle))*hh)/2;
-  const a=Math.max(0,Math.ceil((p.x-ex-left)/w*(count-1))),b=Math.min(count-1,Math.floor((p.x+ex-left)/w*(count-1)));
-  for(let i=a;i<=b;i++)ridge[i].textY=Math.min(ridge[i].textY,p.y-ey);
+ const onScreen=ridge.filter(q=>q.x>=0&&q.x<=W);
+ if(!onScreen.length||onScreen.filter(q=>Number.isFinite(q.y)).length<onScreen.length*.42)return null;
+ // Bridge word gaps and round the crest from above, never into the letters.
+ const rise=step*.32;
+ for(let i=1;i<count;i++)ridge[i].y=Math.min(ridge[i].y,ridge[i-1].y+rise);
+ for(let i=count-2;i>=0;i--)ridge[i].y=Math.min(ridge[i].y,ridge[i+1].y+rise);
+ for(let pass=0;pass<3;pass++){
+  const ys=ridge.map(q=>q.y),r=Math.max(1,Math.round(w*.022/step));
+  ridge.forEach((q,i)=>{q.y=Math.min(q.y,(ys[Math.max(0,i-r)]+2*q.y+ys[Math.min(count-1,i+r)])*.25)});
  }
- for(const q of ridge)if(Number.isFinite(q.textY))q.y=Number.isFinite(q.y)?Math.max(q.y,q.textY+5):q.textY+5;
- const valid=ridge.filter(q=>Number.isFinite(q.y));
- if(valid.length<count*.85)return null;
- for(let i=0;i<count;i++)if(!Number.isFinite(ridge[i].y)){
-  const near=valid.reduce((a,b)=>Math.abs(a.x-ridge[i].x)<Math.abs(b.x-ridge[i].x)?a:b);ridge[i].y=near.y;
- }
- const eyeColumns=ridge.filter(q=>(q.x-left)/w>.13&&(q.x-left)/w<.64);
- const eyeRidge=Math.min(...eyeColumns.map(q=>q.y));
- // Keep the full lower eyelid above the written hill when its shape permits.
- const eyeTop=eyeRidge-w*(1255-portraitCrop.y)/portraitCrop.w-9;
- const edgeTop=Math.max(...ridge.filter(q=>(q.x-left)/w>.04&&(q.x-left)/w<.96).map(q=>q.y))-h+5;
- const top=Math.max(edgeTop,eyeTop),bottom=top+h;
- if(top>H||bottom<0)return null;
- return {x:p.x,w,h,left,top,bottom,ridge};
+ // Follow gentle slopes with a small lean, keeping the eyes and blink
+ // patches in the same coordinate system.
+ const first=onScreen[0],last=onScreen[onScreen.length-1];
+ const lean=Math.max(-.14,Math.min(.14,(last.y-first.y)/Math.max(1,last.x-first.x)));
+ const local=onScreen.map(q=>q.y-lean*(q.x-p.x));
+ const high=Math.min(...local),low=Math.max(...local);
+ // Leave a strip of cheek below the lower eyelids. Fade before the bottom
+ // of the source crop could emerge on the downhill side.
+ const top=high-h*.865,bottom=top+h;
+ const opacity=Math.min(1,Math.max(0,(bottom-low-1)/Math.max(1,h*.045)));
+ if(opacity<=0||top-w*.07>H||bottom+w*.07<0)return null;
+ return {x:p.x,w,h,left,top,bottom,ridge,opacity,lean};
 }
 function drawBackgroundPortrait(face){
  if(!face)return;
- ctx.save();ctx.beginPath();ctx.moveTo(face.left,face.top-2);ctx.lineTo(face.left+face.w,face.top-2);
- for(let i=face.ridge.length-1;i>=0;i--){const q=face.ridge[i];ctx.lineTo(q.x,Math.max(face.top-2,Math.min(face.bottom,q.y+3)))}
+ ctx.save();ctx.globalAlpha=face.opacity;
+ ctx.beginPath();ctx.moveTo(face.left,face.top-face.w*.07-2);ctx.lineTo(face.left+face.w,face.top-face.w*.07-2);
+ for(let i=face.ridge.length-1;i>=0;i--){const q=face.ridge[i];ctx.lineTo(q.x,q.y)}
  ctx.closePath();ctx.clip();
+ ctx.transform(1,face.lean,0,1,0,-face.lean*face.x);
  drawIllustratedPortrait(ctx,face);
  ctx.restore();
 }
