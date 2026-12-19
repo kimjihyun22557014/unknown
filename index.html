@@ -653,9 +653,6 @@ function drawCelestial(g,item,p,size,alpha,angle){
  const stairAction=document.getElementById('stair-action'),topAction=document.getElementById('top-action'),playControls=document.getElementById('play-controls'),playHint=document.getElementById('play-hint');
  let stairProgress=null,stairTarget=0,stairMotionLast=null,stairVelocity=0,approach=false,approachStage=0,approachWaypoints=[],deckPrepared=false,heldPillow=null,heldAim=null,playLast=null,pillowHits=[];
  let stairDirection=1,manualExit=null,stairUiQuietUntil=0,expressClimb=null;
- // Walk the first (or last, when descending) 18 continuous treads.
- // The omitted 30 treads form exactly one full revolution: arrival has the same x/z and heading.
- const walkableTreads=18,upperWalkStart=stair.steps-walkableTreads;
  let stairGuide=false,stairGuideDone=false,guideAway=0,guideBubble=null;
  const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  function stairPoint(p){
@@ -695,18 +692,22 @@ function drawCelestial(g,item,p,size,alpha,angle){
  function beginExpressClimb(){
   if(stairProgress===null||stairProgress>=stair.steps-.002||expressClimb)return;
   cancelHeldPillow();drag=null;approach=false;manualExit=null;stairVelocity=0;stairDirection=1;
-  // Show a brief, gently paced ascent before cutting directly to the panoramic landing.
-  const end=Math.min(stair.steps,stairProgress+4.5);
-  expressClimb={from:stairProgress,end,elapsed:0};stairTarget=end;
-  playControls.dataset.mode='travel';
+  const end=stair.steps;
+  expressClimb={from:stairProgress,end,elapsed:0,duration:1+(end-stairProgress)/8,
+   yawOffset:angleDelta(yaw,stairHeading(stairProgress,1)),pitch};
+  stairTarget=end;playControls.dataset.mode='travel';
  }
  function updateExpressClimb(dt){
   const a=expressClimb;if(!a)return;
-  a.elapsed+=dt;
-  const turn=.18,walk=.95,t=Math.max(0,Math.min(1,(a.elapsed-turn)/walk));
-  if(a.elapsed<turn){stairCamera(a.from,true,1,dt);return}
-  const eased=t*t*(3-2*t);
-  stairCamera(a.from+(a.end-a.from)*eased,true,1,dt);
+  a.elapsed+=Math.min(dt,.05);
+  const t=Math.min(1,a.elapsed/a.duration),r=.16;
+  // Accelerate and brake at the ends, keeping angular speed steady mid-flight.
+  const travel=t<r?t*t/(2*r):t>1-r?1-r-(1-t)*(1-t)/(2*r):t-r/2;
+  const p=a.from+(a.end-a.from)*travel/(1-r);
+  stairCamera(p,false);
+  const u=Math.min(1,a.elapsed/.72),weight=1-u*u*(3-2*u);
+  yaw=stairHeading(p,1)+a.yawOffset*weight;
+  pitch=stairPitch(1)+(a.pitch-stairPitch(1))*weight;
   if(t>=1)arriveAtDeck();
  }
  function teleportStair(direction){
@@ -1499,9 +1500,9 @@ let lastSkyFrame=-Infinity;
      stairVelocity+=(goal-stairVelocity)*(1-Math.exp(-dt*8));
      const step=direction*Math.min(Math.abs(delta),Math.max(.04,Math.abs(stairVelocity))*dt);
      stairCamera(stairProgress+step,true,direction,dt);
-     if(direction>0&&((stairProgress>=walkableTreads-.002&&stairTarget===walkableTreads)||(stairProgress>=stair.steps-.002&&stairTarget===stair.steps))){
+     if(direction>0&&stairProgress>=stair.steps-.002&&stairTarget===stair.steps){
       arriveAtDeck();
-     }else if(direction<0&&((stairProgress<=upperWalkStart+.002&&stairTarget===upperWalkStart)||(stairProgress<=.002&&stairTarget===0))){
+     }else if(direction<0&&stairProgress<=.002&&stairTarget===0){
       stairCamera(0,false);yaw=stairHeading(0,-1);pitch=stairPitch(-1);beginManualExit();
      }
     }
@@ -1559,9 +1560,7 @@ let lastSkyFrame=-Infinity;
    if(!d)return;
    cancelHeldPillow();drag=null;stairUiQuietUntil=performance.now()+150;playControls.dataset.mode='travel';
    if(d<0&&stairProgress<=.002&&stairTarget<=.002){beginManualExit();return}
-   // Stay on a continuous short section; the final arrival omits one repeated revolution.
-   const upper=stairProgress>=upperWalkStart;
-   stairTarget=clamp(stairTarget+d*2,upper?upperWalkStart:0,upper?stair.steps:walkableTreads);return;
+   stairTarget=clamp(stairTarget+d*2,0,stair.steps);return;
   }
   approach=false;cx+=Math.sin(yaw)*d;cz+=Math.cos(yaw)*d;cx=clamp(cx,-58,58);cz=clamp(cz,-44,58);cy=Math.max(5.7,terrain(cx,cz)+2.2);dirty=true;
  }
