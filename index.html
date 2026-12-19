@@ -389,8 +389,8 @@ function projectSentence(label){
 // animated by sampling the original eye pixels inside hand-traced eyelid contours.
 const portraitCrop={x:295,y:216,w:1573,h:1231};
 const portraitEyeDefs=[
- {iris:644,outline:[[529,1201],[543,1187],[568,1172],[595,1161],[620,1155],[643,1154],[666,1158],[692,1169],[716,1186],[734,1206],[742,1220],[722,1228],[691,1235],[656,1240],[624,1239],[596,1234],[567,1225],[543,1214]]},
- {iris:1158,outline:[[1044,1207],[1051,1186],[1069,1169],[1093,1156],[1124,1148],[1150,1146],[1176,1148],[1203,1155],[1231,1171],[1257,1190],[1279,1209],[1256,1218],[1227,1227],[1198,1233],[1164,1236],[1130,1235],[1101,1231],[1075,1224],[1054,1217]]}
+ {iris:644,radius:66,outline:[[529,1201],[543,1187],[568,1172],[595,1161],[620,1155],[643,1154],[666,1158],[692,1169],[716,1186],[734,1206],[742,1220],[722,1228],[691,1235],[656,1240],[624,1239],[596,1234],[567,1225],[543,1214]]},
+ {iris:1158,radius:70,outline:[[1044,1207],[1051,1186],[1069,1169],[1093,1156],[1124,1148],[1150,1146],[1176,1148],[1203,1155],[1231,1171],[1257,1190],[1279,1209],[1256,1218],[1227,1227],[1198,1233],[1164,1236],[1130,1235],[1101,1231],[1075,1224],[1054,1217]]}
 ];
 let portraitPatches=null,portraitGaze=0,portraitGazeFrame=0;
 function eyeScanline(points,y){
@@ -401,16 +401,28 @@ function eyeScanline(points,y){
  }
  xs.sort((a,b)=>a-b);return xs.length>=2?[xs[0],xs[xs.length-1]]:null;
 }
-function eyeSourceX(x,L,R,iris,amount){
- const width=R-L;if(width<6)return x;
- const center=Math.max(L+width*.28,Math.min(R-width*.28,iris));
- const core=Math.min(49,width*.24);
- const a=center-core,b=center+core;
- const shift=Math.max(-(a-L)*.83,Math.min((R-b)*.83,amount));
- const da=a+shift,db=b+shift;
- if(x<=da)return L+(x-L)*(a-L)/Math.max(.001,da-L);
- if(x>=db)return b+(x-db)*(R-b)/Math.max(.001,R-db);
- return x-shift;
+// Keep the iris in an invariant translated core. Only the surrounding sclera
+// stretches to fill the small space left behind; the pupil never scales by row.
+function eyeSourceX(x,L,R,iris,amount,radius=68){
+ if(!amount||R-L<3)return x;
+ const a=Math.max(L,iris-radius),b=Math.min(R,iris+radius);
+ // If a narrow corner scanline lies wholly outside the iris it stays fixed.
+ if(a>=b)return x;
+ const da=a+amount,db=b+amount;
+ let sample;
+ if(x<da&&da>L)sample=L+(x-L)*(a-L)/(da-L);
+ else if(x>db&&db<R)sample=b+(x-db)*(R-b)/(R-db);
+ else sample=x-amount;
+ return Math.max(L,Math.min(R,sample));
+}
+function eyeEdgeDistance(x,y,outline){
+ let nearest=Infinity;
+ for(let i=0;i<outline.length;i++){
+  const a=outline[i],b=outline[(i+1)%outline.length],dx=b[0]-a[0],dy=b[1]-a[1],len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/len)):0;
+  nearest=Math.min(nearest,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy));
+ }
+ return nearest;
 }
 function initPortraitPatches(){
  if(portraitPatches||!portrait.naturalWidth)return;
@@ -422,22 +434,35 @@ function initPortraitPatches(){
   g.drawImage(portrait,x,y,w,h,0,0,w,h);
   const base=g.getImageData(0,0,w,h),output=g.createImageData(w,h);
   const rows=Array.from({length:h},(_,row)=>eyeScanline(def.outline,y+row+.5));
-  return {x,y,w,h,def,surface,g,base,output,rows,last:null};
+  const feather=new Float32Array(w*h);
+  for(let j=0;j<h;j++){
+   const range=rows[j];if(!range)continue;
+   const [L,R]=range;
+   for(let i=Math.max(0,Math.ceil(L-x));i<Math.min(w,Math.floor(R-x)+1);i++){
+    const px=x+i+.5,py=y+j+.5;
+    if(px<=L||px>=R)continue;
+    const t=Math.max(0,Math.min(1,(eyeEdgeDistance(px,py,def.outline)-.7)/2.2));
+    feather[j*w+i]=t*t*(3-2*t);
+   }
+  }
+  return {x,y,w,h,def,surface,g,base,output,rows,feather,last:null};
  });
 }
 function warpPortraitEye(p,frame){
  if(p.last===frame)return;p.last=frame;
- const {x,y,w,h,def,g,base,output,rows}=p,src=base.data,dst=output.data;
+ const {x,w,h,def,g,base,output,rows,feather}=p,src=base.data,dst=output.data;
  dst.set(src);
- const amount=frame*1.10;
+ const amount=frame*.60; // about 19 source pixels: a gentle, believable glance
  for(let j=0;j<h;j++){
   const range=rows[j];if(!range)continue;
-  const [L,R]=range;
+  const [L,R]=range;if(R-L<4)continue;
   for(let i=Math.max(0,Math.ceil(L-x));i<Math.min(w,Math.floor(R-x)+1);i++){
-   const X=x+i,edge=Math.min(X-L,R-X,j-1,h-2-j);
-   if(edge<=0)continue;
-   const sample=Math.max(0,Math.min(w-1,eyeSourceX(X,L,R,def.iris,amount)-x)),i0=Math.floor(sample),i1=Math.min(w-1,i0+1),frac=sample-i0;
-   const a=(j*w+i0)*4,b=(j*w+i1)*4,k=(j*w+i)*4,t=Math.min(1,edge/5),blend=t*t*(3-2*t);
+   const blend=feather[j*w+i];if(blend<=0)continue;
+   const X=x+i+.5,source=eyeSourceX(X,L,R,def.iris,amount,def.radius);
+   // Sample from inside the aperture rather than dragging the dark eyelid line.
+   const sample=Math.max(0,Math.min(w-1,Math.max(L+.8,Math.min(R-.8,source))-x-.5));
+   const i0=Math.floor(sample),i1=Math.min(w-1,i0+1),frac=sample-i0;
+   const a=(j*w+i0)*4,b=(j*w+i1)*4,k=(j*w+i)*4;
    for(let c=0;c<3;c++)dst[k+c]=src[k+c]+(src[a+c]*(1-frac)+src[b+c]*frac-src[k+c])*blend;
   }
  }
