@@ -88,7 +88,7 @@ header{z-index:9;align-items:flex-start}
 #play-controls.sky-fallback{background:#1008a0;outline:6px solid #1008a0}
 @media(max-width:700px){#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{max-width:calc(100vw - 26px);gap:7px}#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:13px}#play-controls[data-mode="climb"] button,#play-controls[data-mode="approach"] button{font-size:12px;padding:6px 8px}}
 
-</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><div id="play-controls"><button id="top-action" type="button" hidden>전망대로 순간이동 ↑</button><button id="stair-action" type="button" hidden>계단으로 이동</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-illustrated.js?v=1"></script><script src="./illustrated-portrait.js?v=1"></script><script>
+</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><div id="play-controls"><button id="top-action" type="button" hidden>전망대로 순간이동 ↑</button><button id="stair-action" type="button" hidden>계단으로 이동</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-illustrated.js?v=1"></script><script src="./illustrated-portrait.js?v=1"></script><script src="./cream-hand-art.js?v=1"></script><script>
 /* World objects: a solid staircase and textured pillows. */
   // Solid, gently rounded treads with a continuous smooth helical handrail.
   function buildStairMesh(cfg,makeMesh){
@@ -321,7 +321,7 @@ function updateSkyLabels(now){
   for(const item of skyItems){item.el.style.opacity=0;item.el.style.visibility='hidden'}return;
  }
  const sizes=skyItems.map(({el})=>[el.offsetWidth,el.offsetHeight]);
- const stairCloudRects=stairCloudBounds();
+ const stairCloudRects=[...stairCloudBounds(),...creamCloudBounds(now)];
  for(let j=0;j<skyItems.length;j++){
    const item=skyItems[j],el=item.el,p=projectSky(driftingSkyDirection(item,j,now)),[w,h]=sizes[j];
    if(!p){el.style.visibility='hidden';continue}
@@ -1019,6 +1019,129 @@ function drawRabbit(g,now){
  }else if(rabbit.key){rabbit.hit={key:rabbit.key,x:feet.x-w*.5,y:feet.y-h,w,h};
  if(!rabbit.walking){g.save();g.font='11px Arial, sans-serif';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#1008a0';g.shadowBlur=4;g.fillText('이 기록은 어때요?',feet.x,feet.y-h-8);g.restore()}}
 }
+// A hand-painted piping bag lives at three real ground coordinates to the right
+// of the home view. The same artwork supplies both the nozzle and the cream.
+const creamHandImage=new Image();
+creamHandImage.src=window.CREAM_HAND_ART||'';
+const creamSites=[{x:7.5,z:.8},{x:9.05,z:1.35},{x:10.55,z:2.15}];
+const creamPeriod=4.1,creamSqueeze=2.65,creamUnit=.00465;
+let creamArt=null;
+const creamEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function initCreamArt(){
+ if(creamArt||!creamHandImage.complete||!creamHandImage.naturalWidth)return;
+ // The serrated seam follows the original drawing, so closing the gap never
+ // introduces a rectangle, a recolored surface, or a new synthetic illustration.
+ const seam=[[838,1020],[884,1020],[892,1049],[915,1023],[923,1060],[946,1032],[953,1063],[969,1038],[1136,1038]];
+ function piece(x,y,w,h,isCream){
+  const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+  const g=surface.getContext('2d');g.translate(-x,-y);g.beginPath();
+  if(isCream){g.moveTo(seam[0][0],seam[0][1]);for(const v of seam.slice(1))g.lineTo(...v);g.lineTo(1150,1038);g.lineTo(1150,1340);g.lineTo(830,1340);g.lineTo(830,1020);}
+  else {g.moveTo(830,50);g.lineTo(2048,50);g.lineTo(2048,1038);g.lineTo(1136,1038);for(let j=seam.length-2;j>=0;j--)g.lineTo(...seam[j]);g.lineTo(830,1020);}
+  g.closePath();g.clip();g.drawImage(creamHandImage,0,0);
+  if(!isCream)g.clearRect(1170,55,105,105);
+  return {surface,x,y,w,h};
+ }
+ const hand=piece(830,52,1218,1020,false);
+ // The source arm was intentionally cut at the page edge. When a viewpoint
+ // exposes that cut, soften just the far end instead of leaving a sharp seam.
+ const faded=document.createElement('canvas');faded.width=hand.w;faded.height=hand.h;
+ const fg=faded.getContext('2d');fg.drawImage(hand.surface,0,0);fg.globalCompositeOperation='destination-in';
+ const fade=fg.createLinearGradient(hand.w-155,0,hand.w,0);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(1,'rgba(255,255,255,0)');fg.fillStyle=fade;fg.fillRect(0,0,hand.w,hand.h);
+ creamArt={hand,faded,cream:piece(830,1018,310,317,true),tipX:920,tipY:1050,baseY:1326};
+}
+function creamMotion(now){
+ const t=reducedSky?1.7:Math.max(0,now/1000)+.68;
+ const cycle=Math.floor(t/creamPeriod),phase=t-cycle*creamPeriod,index=cycle%creamSites.length;
+ const growth=creamEase(phase/creamSqueeze);
+ const slide=creamEase((phase-creamSqueeze)/(creamPeriod-creamSqueeze));
+ const moving=phase>=creamSqueeze;
+ const a=creamSites[index],b=creamSites[(index+1)%creamSites.length];
+ return {cycle,index,growth,slide,moving,x:a.x+(b.x-a.x)*slide,z:a.z+(b.z-a.z)*slide,
+  lift:moving?Math.sin(Math.PI*slide)*.88:0,
+  level:moving?1-slide:Math.max(.06,growth)};
+}
+function creamProjectedSite(site){
+ const y=terrain(site.x,site.z)+.045,q=project(site.x,y,site.z);
+ if(!q||q.depth<2||q.depth>105)return null;
+ const scale=Math.min(.68,q.k*creamUnit);
+ return {q,y,scale,opacity:Math.min(1,Math.max(0,(q.depth-2)/3))};
+}
+function creamGroundCut(g,x,z,y,topHeight,q,scale){
+ // The dollops sit on the written hills; another ridge can hide their base.
+ if(!rabbitOccluded(x,y+.06,z))return true;
+ if(rabbitOccluded(x,y+topHeight,z))return false;
+ let lo=0,hi=topHeight;
+ for(let j=0;j<6;j++){const mid=(lo+hi)*.5;if(rabbitOccluded(x,y+mid,z))lo=mid;else hi=mid;}
+ const edge=project(x,y+hi,z);
+ if(edge){g.beginPath();g.rect(0,0,W,Math.max(0,edge.y+2));g.clip()}
+ return true;
+}
+function creamDollop(g,site,p,opacity=1){
+ if(p<=0||opacity<=0)return;
+ const v=creamProjectedSite(site);if(!v)return;
+ const {q,y,scale}=v,{cream,tipX,baseY,tipY}=creamArt;
+ const sy=scale*Math.max(.045,p),sx=scale*(.78+.22*Math.sqrt(p));
+ if(q.x+cream.w*sx<0||q.x-cream.w*sx>W||q.y<0||q.y-cream.h*sy>H)return;
+ g.save();
+ if(!creamGroundCut(g,site.x,site.z,y,(baseY-tipY)*creamUnit*p+.1,q,scale)){g.restore();return;}
+ g.globalAlpha=opacity*v.opacity;
+ // A whisper of contact shadow sits on the terrain, not underneath the whole hand.
+ g.fillStyle='rgba(8,5,76,.24)';g.beginPath();g.ellipse(q.x+54*sx,q.y,cream.w*sx*.37,Math.max(1,cream.w*sx*.045),0,0,Math.PI*2);g.fill();
+ g.drawImage(cream.surface,q.x+(cream.x-tipX)*sx,q.y+(cream.y-baseY)*sy,cream.w*sx,cream.h*sy);
+ g.restore();
+}
+function creamHandPlacement(now){
+ const m=creamMotion(now),v=creamProjectedSite(m);
+ if(!v)return null;
+ const scale=v.scale,tipX=920,tipY=1050,baseY=1326;
+ const x=v.q.x+(m.moving?0:Math.sin(m.growth*Math.PI*4)*6*scale);
+ // As the pile grows, the hand rises above it. Between dollops it lifts,
+ // slides across the ground, then descends to the next empty spot.
+ const y=v.q.y-((baseY-tipY)*Math.max(.045,m.level))*scale-m.lift*v.q.k;
+ const left=x+(830-tipX)*scale,top=y+(52-tipY)*scale;
+ const naturalRight=x+(2048-tipX)*scale;
+ // Extend only the cropped end of the forearm near the right border, avoiding a
+ // visibly chopped-off wrist in wider screens. The fingers retain their shape.
+ const right=naturalRight>W-220&&naturalRight<W?W+2:naturalRight;
+ if(right<0||left>W||y<0||top>H)return null;
+ return {m,v,x,y,scale,left,top,right,naturalRight,w:right-left,h:y-top+25*scale};
+}
+function creamCloudBounds(now){
+ if(!creamHandImage.complete||!creamHandImage.naturalWidth)return [];
+ const p=creamHandPlacement(now);if(!p)return [];
+ // Two rectangles describe the fingers/bag and the angled arm, leaving the
+ // open sky usable for moving text clouds.
+ return [{x:p.left-8,y:p.top-8,w:415*p.scale+16,h:p.h+16},
+  {x:p.x+315*p.scale,y:p.y-680*p.scale,w:Math.max(0,p.right-p.x-315*p.scale),h:580*p.scale}];
+}
+function drawCreamHand(g,now){
+ initCreamArt();if(!creamArt)return;
+ const m=creamMotion(now);
+ // The most recent dollops remain on the ground. The oldest gently disappears
+ // right before that spot is used again so the loop never grows without bound.
+ const beads=[];
+ for(let age=1;age<=Math.min(m.cycle,creamSites.length-1);age++){
+  const idx=(m.cycle-age+creamSites.length)%creamSites.length;
+  const opacity=age===creamSites.length-1&&m.moving?1-m.slide:1;
+  beads.push({site:creamSites[idx],p:1,opacity});
+ }
+ beads.push({site:creamSites[m.index],p:m.growth,opacity:1});
+ beads.sort((a,b)=>(creamProjectedSite(b.site)?.q.depth||0)-(creamProjectedSite(a.site)?.q.depth||0));
+ for(const d of beads)creamDollop(g,d.site,d.p,d.opacity);
+ const p=creamHandPlacement(now);if(!p)return;
+ const {v,x,y,scale,naturalRight,right}=p,{hand,tipX,tipY}=creamArt;
+ const left=x+(hand.x-tipX)*scale,top=y+(hand.y-tipY)*scale;
+ if(rabbitOccluded(m.x,v.y+7,m.z))return;
+ g.save();g.globalAlpha=v.opacity;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ // Gentle squeezing pulse: the fabric moves a few pixels while the nozzle
+ // continues to touch the cream's top. Keep the artist's hand silhouette.
+ const pressure=m.moving?0:Math.sin(m.growth*Math.PI*6)*.012;
+ const split=1480-hand.x,firstW=split*scale*(1+pressure),rest=hand.w-split;
+ g.drawImage(hand.surface,0,0,split,hand.h,left,top,firstW,hand.h*scale);
+ g.drawImage(right===naturalRight&&naturalRight<W-15?creamArt.faded:hand.surface,split,0,rest,hand.h,left+firstW,top,Math.max(1,right-left-firstW),hand.h*scale);
+ g.restore();
+}
+
 function drawStairGuideBubble(g){
  if(!guideBubble||!stairGuide||approach||stairProgress!==null)return;
  const message='계단을 클릭해서 올라가 보세요!';
@@ -1082,6 +1205,7 @@ function animateSky(now){
  }
  const extras=playUpdate(now);
  // Ground rabbit is composited before the stair, so railings cannot be overpainted by it.
+ drawCreamHand(g,now);
  drawRabbit(g,now);
  drawWorldObjects(g,extras);
  drawStairGuideBubble(g);
