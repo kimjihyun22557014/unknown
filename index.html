@@ -1210,11 +1210,29 @@ function cakeMound(x,y){
  const compression=.38*Math.exp(-3*((u+.34)**2+(v-.18)**2));
  return body*(2.85+.26*u-.18*v-compression)+.32*Math.exp(-2*r*r);
 }
+// Painted wax endpoints in the original artwork, excluding the black wicks.
+const waxAxes=[
+ [815,458,676,332,13],[1026,361,1026,189,13],
+ [1245,431,1355,297,12],[1345,575,1506,536,12],
+ [1254,774,1374,817,12],[1021,887,989,987,11],
+ [773,786,696,854,10],[671,643,520,692,11]
+].map(([x,y,X,Y,r])=>{
+ const length=Math.hypot(X-x,Y-y);
+ return {x,y,X,Y,r,length,dx:(X-x)/length,dy:(Y-y)/length,
+  base:cakeMound(x,y),end:cakeMound(X,Y)};
+});
 function cakeBuildRelief(){
  const a=new Float32Array((reliefN+1)*(reliefN+1));
  for(let j=0;j<=reliefN;j++)for(let i=0;i<=reliefN;i++){
   const x=cakeCrop.x+i*cakeCrop.w/reliefN,y=cakeCrop.y+j*cakeCrop.h/reliefN;
-  a[j*(reliefN+1)+i]=cakeMound(x,y);
+  let h=cakeMound(x,y);
+  for(const w of waxAxes){
+   const t=cakeClamp(((x-w.x)*w.dx+(y-w.y)*w.dy)/w.length,0,1);
+   const dist=Math.hypot(x-w.x-t*(w.X-w.x),y-w.y-t*(w.Y-w.y));
+   const f=cakeClamp((dist-w.r)/45,0,1);
+   h+=(w.base+(w.end-w.base)*t-h)*(1-f*f*(3-2*f));
+  }
+  a[j*(reliefN+1)+i]=h;
  }
  return a;
 }
@@ -1407,10 +1425,42 @@ function cakeVisibility(){
 function cakeCloudBounds(){const q=cakeVisibility();return q?[q]:[]}
 // Perspective-correct projection of the textured ceiling quad. The artwork is
 // never bill-boarded to the viewer, and turning around does not move the cake.
+// Put the original brushwork on round wax. The lower arc intersects the
+// frosting, so the silhouette remains attached at shallow viewing angles.
+function addWaxGeometry(verts,indices){
+ const sides=24,unit=cakePlane.unit;
+ for(const w of waxAxes){
+  const slope=(w.end-w.base)/(w.length*unit),inv=1/Math.hypot(1,slope);
+  const count=22,start=verts.length/9;
+  for(let j=0;j<=count;j++){
+   const t=j/count,x=w.x+t*(w.X-w.x),y=w.y+t*(w.Y-w.y);
+   const p=cakeWorld(x,y),depth=w.base+t*(w.end-w.base);
+   const radius=w.r*unit*1.12*((j===0||j===count) ? .86 : 1);
+   for(let i=0;i<sides;i++){
+    const angle=2*Math.PI*i/sides,c=Math.cos(angle),s=Math.sin(angle);
+    const nx=-w.dy*c-w.dx*slope*s*inv,ny=-s*inv,nz=w.dx*c-w.dy*slope*s*inv;
+    const across=w.r*.71*c;
+    const u=(x-w.dy*across-cakeCrop.x)/cakeCrop.w,v=(y+w.dx*across-cakeCrop.y)/cakeCrop.h;
+    verts.push(p.x+radius*nx,p.y-depth+radius*ny,p.z+radius*nz,u,v,nx,ny,nz,1);
+    if(j){
+     const a=start+(j-1)*sides+i,b=start+(j-1)*sides+(i+1)%sides;
+     indices.push(a,b,a+sides,b,b+sides,a+sides);
+    }
+   }
+  }
+  for(const j of [0,count]){
+   const t=j/count,sign=t?1:-1,x=t?w.X:w.x,y=t?w.Y:w.y,p=cakeWorld(x,y);
+   const center=verts.length/9,ring=start+j*sides;
+   verts.push(p.x,p.y-(t?w.end:w.base),p.z,(x-cakeCrop.x)/cakeCrop.w,(y-cakeCrop.y)/cakeCrop.h,
+    sign*w.dx*inv,-sign*slope*inv,sign*w.dy*inv,1);
+   for(let i=0;i<sides;i++)indices.push(center,ring+i,ring+(i+1)%sides);
+  }
+ }
+}
 function makeCakeRenderer(){
  const cv=cakeCanvas(1,1),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:true});if(!gl)return null;
- const vs='attribute vec3 pos;attribute vec2 uv;uniform vec3 eye;uniform vec4 view;uniform vec2 proj;attribute vec2 slope;varying mediump float sheen;varying vec2 v;void main(){vec3 d=pos-eye;vec3 normal=normalize(vec3(slope.x,-1.,slope.y));vec3 halfDir=normalize(vec3(-.57,-.72,.4)-normalize(d));sheen=pow(max(0.,dot(normal,halfDir)),24.);float x=d.x*view.x-d.z*view.y,z=d.x*view.y+d.z*view.x,y=d.y*view.z-z*view.w,depth=z*view.z+d.y*view.w;gl_Position=vec4(x*proj.x,y*proj.y+0.14*depth,depth-0.6,depth);v=uv;}';
- const fs='precision mediump float;uniform sampler2D image;varying mediump float sheen;varying vec2 v;void main(){vec4 col=texture2D(image,v);if(col.a<.005)discard;float fruit=smoothstep(.08,.38,col.r-col.g);col.rgb+=vec3(1.,.86,.78)*sheen*(.012+.06*fruit);gl_FragColor=col;}';
+ const vs='attribute vec3 pos;attribute vec2 uv;uniform vec3 eye;uniform vec4 view;uniform vec2 proj;attribute vec4 surface;varying mediump vec2 wax;varying mediump float sheen;varying vec2 v;void main(){vec3 d=pos-eye;vec3 normal=normalize(surface.xyz);wax=vec2(surface.w,dot(normal,normalize(vec3(-.62,-.73,.29))));vec3 halfDir=normalize(vec3(-.57,-.72,.4)-normalize(d));sheen=pow(max(0.,dot(normal,halfDir)),24.);float x=d.x*view.x-d.z*view.y,z=d.x*view.y+d.z*view.x,y=d.y*view.z-z*view.w,depth=z*view.z+d.y*view.w;gl_Position=vec4(x*proj.x,y*proj.y+0.14*depth,depth-0.6,depth);v=uv;}';
+ const fs='precision mediump float;uniform sampler2D image;varying mediump vec2 wax;varying mediump float sheen;varying vec2 v;void main(){vec4 col=texture2D(image,v);if(col.a<.005)discard;float fruit=smoothstep(.08,.38,col.r-col.g);col.rgb+=vec3(1.,.86,.78)*sheen*(.012+.06*fruit);if(wax.x>.5){col.rgb*=.70+.37*max(0.,wax.y);col.rgb+=vec3(.17,.14,.12)*sheen;}gl_FragColor=col;}';
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
  const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -1420,13 +1470,14 @@ function makeCakeRenderer(){
   const n=N+1,k=j*n+i,a=cakeRelief;
   const dx=i&&i<N?(a[k+1]-a[k-1])*N/(2*cakeCrop.w*cakePlane.unit):0;
   const dz=j&&j<N?(a[k+n]-a[k-n])*N/(2*cakeCrop.h*cakePlane.unit):0;
-  verts.push(p.x,p.y-a[k],p.z,u,v,-dx,-dz);
+  verts.push(p.x,p.y-a[k],p.z,u,v,-dx,-1,-dz,0);
  }
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;indices.push(a,a+1,b,b,a+1,b+1)}
+ addWaxGeometry(verts,indices);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
  gl.useProgram(pg);
- for(const [name,len,offset] of [['pos',3,0],['uv',2,12],['slope',2,20]]){const a=gl.getAttribLocation(pg,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,len,gl.FLOAT,false,28,offset)}
+ for(const [name,len,offset] of [['pos',3,0],['uv',2,12],['surface',4,20]]){const a=gl.getAttribLocation(pg,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,len,gl.FLOAT,false,36,offset)}
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  const u={};for(const k of ['eye','view','proj','image'])u[k]=gl.getUniformLocation(pg,k);
