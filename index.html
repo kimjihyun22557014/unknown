@@ -1023,7 +1023,7 @@ function drawRabbit(g,now){
 // of the home view. The same artwork supplies both the nozzle and the cream.
 const creamHandImage=new Image();
 creamHandImage.src=window.CREAM_HAND_ART||'';
-const creamSites=[{x:7.5,z:.8},{x:9.05,z:1.35},{x:10.55,z:2.15}];
+const creamSites=[{x:18.2,z:-10.5},{x:18.5,z:-12.0},{x:18.8,z:-13.6}];
 const creamPeriod=4.1,creamSqueeze=2.65,creamUnit=.00465;
 let creamArt=null;
 const creamEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
