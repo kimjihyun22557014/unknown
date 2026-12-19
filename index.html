@@ -76,7 +76,7 @@ header{z-index:9;align-items:flex-start}
 @media(max-width:700px){.record.thought-window{width:min(345px,88vw);max-height:64vh}}
 
 #play-controls{position:absolute;bottom:15px;left:18px;display:flex;gap:7px;align-items:center;pointer-events:none;font-size:12px;z-index:5}
-#play-controls button{background:#1008a0b8}#play-controls button:hover{background:white}#play-controls [hidden],#rail-descent[hidden]{display:none!important}
+#play-controls button{background:#1008a0b8}#play-controls button:hover{background:white}#play-controls [hidden]{display:none!important}
 #play-hint{max-width:45vw;text-shadow:0 1px #1008a0;line-height:1.5;white-space:pre-line}
 #play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{left:auto;bottom:auto;right:4%;top:13%;width:max-content;max-width:calc(100vw - 32px);flex-flow:column;align-items:flex-start;gap:9px}
 #play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:clamp(13px,1.12vw,17px);line-height:1.55;letter-spacing:-.025em;max-width:100%;text-shadow:0 1px 2px #1008a0;order:-1;font-weight:400}
@@ -86,12 +86,9 @@ header{z-index:9;align-items:flex-start}
 #play-controls[data-mode="deck"] button:hover{color:#a5d44b}
 #play-controls[data-mode="travel"]{display:none}
 #play-controls.sky-fallback{background:#1008a0;outline:6px solid #1008a0}
-#rail-descent{position:absolute;left:0;top:0;width:280px;height:54px;transform-origin:0 0;z-index:4;background:transparent;color:#1008a0;border:0;font-family:inherit;font-size:19px;line-height:1;font-weight:600;letter-spacing:-.04em;padding:0;box-shadow:none;white-space:nowrap}
-#rail-descent:hover,#rail-descent:focus-visible{background:transparent;color:#1008a0;text-decoration:underline;text-underline-offset:4px}
-#stair-transition{position:absolute;inset:0;z-index:6;pointer-events:none;background:#1008a0;opacity:0}
 @media(max-width:700px){#play-controls[data-mode="climb"],#play-controls[data-mode="deck"],#play-controls[data-mode="approach"]{max-width:calc(100vw - 26px);gap:7px}#play-controls[data-mode="climb"] #play-hint,#play-controls[data-mode="deck"] #play-hint,#play-controls[data-mode="approach"] #play-hint{font-size:13px}#play-controls[data-mode="climb"] button,#play-controls[data-mode="approach"] button{font-size:12px;padding:6px 8px}}
 
-</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><button id="rail-descent" type="button" hidden>계단 내려오기 ↓</button><div id="play-controls"><button id="stair-action" type="button" hidden>계단으로 이동</button><button id="top-action" type="button" hidden>전망대로 이동 ↑</button><button id="drop-pillow" type="button" hidden>베개 던지기</button><span id="play-hint"></span></div><div id="stair-transition" aria-hidden="true"></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-ultra.js?v=2"></script><script src="./illustrated-portrait.js?v=1"></script><script>
+</style></head><body><canvas id="world" aria-label="기록으로 이루어진 입체 지형"></canvas><canvas id="sky-stickers" aria-hidden="true"></canvas><img id="portrait" alt=""><header><div id="topic-nav"><button type="button" id="topic-toggle" aria-expanded="false" aria-controls="topic-menu"><span>unknown</span><span id="topic-chevron" aria-hidden="true"></span></button><div id="topic-menu" hidden aria-label="주제별 폴더"></div></div><div id="writer-controls"><button id="writer-toggle" hidden>기록자 로그인</button><button id="reset">처음 위치</button></div></header><div id="sky-text"><div id="intro"></div><aside class="sky-cloud" id="explore-cloud"><span>방향키와 스크롤로</span><span>공간을 이동하고, 마우스</span><span>드래그로 360도 회전하며 자유롭게</span><span>탐색해 보세요.</span></aside><aside class="sky-cloud" id="read-cloud"><span>지형을 이루는</span><span>텍스트를 클릭하면 그 안에 담긴</span><span>기록을 열람할 수</span><span>있습니다.</span></aside><aside class="sky-cloud" id="unknown-cloud"><span>unknown은 아직</span><span>제가 알아내지 못한 저에 관한</span><span>정보입니다.</span></aside><aside class="sky-cloud" id="owner-cloud"><span>이곳의 유일한</span><span>기록자는 저입니다. 방문자는</span><span>자유롭게 탐색할 수 있지만 이 세계를</span><span>변경할 수는 없습니다.</span></aside><aside class="sky-cloud" id="growth-cloud"><span>이곳은 완성을</span><span>전제로 하지 않습니다. 제가 저를</span><span>알아가는 동안 이 세계는 계속해서</span><span>변화합니다.</span></aside></div><div id="play-controls"><button id="stair-action" type="button" hidden>계단으로 이동</button><button id="top-action" type="button" hidden>전망대로 순간이동 ↑</button><span id="play-hint"></span></div><canvas id="thought-connections" aria-hidden="true"></canvas><div id="windows"></div><script src="./celestial-atlas.js"></script><script src="./pillow-atlas.js?v=02e0140"></script><script src="./pillow-atlas-hd.js?v=a77fe66"></script><script src="./pillow-atlas-ultra.js?v=2"></script><script src="./illustrated-portrait.js?v=1"></script><script>
 /* World objects: a solid staircase and textured pillows. */
   // Solid, gently rounded treads with a continuous smooth helical handrail.
   function buildStairMesh(cfg,makeMesh){
@@ -607,9 +604,9 @@ function drawCelestial(g,item,p,size,alpha,angle){
  const stair={x:-27,z:-40,steps:48,rise:.44,turn:Math.PI*3.2,outer:3.65,start:Math.PI/2,path:2.40,eye:1.78};
  stair.base=terrain(stair.x+stair.path*Math.cos(stair.start),stair.z+stair.path*Math.sin(stair.start))-stair.rise+.04;
  stair.ground=(x,z)=>terrain(stair.x+x,stair.z+z)-stair.base;
- const stairAction=document.getElementById('stair-action'),topAction=document.getElementById('top-action'),railDescent=document.getElementById('rail-descent'),playControls=document.getElementById('play-controls'),dropButton=document.getElementById('drop-pillow'),playHint=document.getElementById('play-hint');
- let stairProgress=null,stairTarget=0,stairMotionLast=null,stairVelocity=0,approach=false,approachStage=0,approachWaypoints=[],exitStair=false,expressStair=false,deckPrepared=false,heldPillow=null,playLast=null,pillowHits=[];
- let stairTravel=null,stairDirection=1;const stairTransition=document.getElementById('stair-transition');
+ const stairAction=document.getElementById('stair-action'),topAction=document.getElementById('top-action'),playControls=document.getElementById('play-controls'),playHint=document.getElementById('play-hint');
+ let stairProgress=null,stairTarget=0,stairMotionLast=null,stairVelocity=0,approach=false,approachStage=0,approachWaypoints=[],deckPrepared=false,heldPillow=null,heldAim=null,playLast=null,pillowHits=[];
+ let stairDirection=1,manualExit=null,stairUiQuietUntil=0;
  let stairGuide=false,stairGuideDone=false,guideAway=0,guideBubble=null;
  const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  function stairPoint(p){
@@ -620,69 +617,54 @@ function drawCelestial(g,item,p,size,alpha,angle){
   const q=stairPoint(0),a=stair.start;
   return {x:q.x+Math.sin(a)*3.6,z:q.z-Math.cos(a)*3.6,y:0};
  }
+ function stairHeading(p,direction=1){
+  const a=stair.start+stair.turn/stair.steps*(p+.5);
+  // Face the next few treads on the curved route, including when descending.
+  return -a-(direction>0?.5:-1.35)*stair.turn/stair.steps+(direction<0?Math.PI:0);
+ }
+ function stairPitch(direction){return direction<0?-.76:-.055}
  function stairCamera(p,follow=true,direction=1,dt=1/60){
   stairProgress=Math.max(0,Math.min(stair.steps,p));const q=stairPoint(stairProgress);
   cx=q.x;cz=q.z;cy=q.y+stair.eye;
-  // Heading follows the direction of travel: descending faces the next lower tread.
-  if(follow&&!drag){
-   const heading=q.heading+(direction<0?Math.PI:0),look=direction<0?-.23:-.055;
-   yaw+=angleDelta(heading,yaw)*(1-Math.exp(-dt*9));
-   pitch+=(look-pitch)*(1-Math.exp(-dt*7));
+  if(follow){
+   yaw+=angleDelta(stairHeading(stairProgress,direction),yaw)*(1-Math.exp(-dt*15));
+   pitch+=(stairPitch(direction)-pitch)*(1-Math.exp(-dt*12));
   }
   dirty=true;
  }
- const easeTravel=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
- function setStairFade(v){stairTransition.style.opacity=String(Math.max(0,Math.min(1,v)))}
- function setTravelPose(p,direction){
-  stairCamera(p,false);
-  yaw=stairPoint(p).heading+(direction<0?Math.PI:0);
-  pitch=direction<0?-.23:-.055;
+ function cancelHeldPillow(){
+  if(heldPillow){heldPillow.state='return';heldPillow=null;heldAim=null;}
  }
- function beginStairTravel(direction){
-  if(stairTravel||stairProgress===null)return;
-  if(heldPillow){heldPillow.state='return';heldPillow=null;dropButton.hidden=true}
-  drag=null;approach=false;exitStair=direction<0;expressStair=direction>0;stairVelocity=0;
-  stairTarget=direction>0?stair.steps:0;stairDirection=direction;
-  stairTravel={direction,from:stairProgress,start:null,yaw,pitch,jumped:false};
-  playControls.dataset.mode='travel';railDescent.hidden=true;
+ function clearDeckPillows(){
+  deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;
  }
- function updateStairTravel(now){
-  const a=stairTravel;if(!a)return;
-  if(a.start===null)a.start=now;
-  const t=Math.max(0,(now-a.start)/1000),d=a.direction;
-  const turn=d<0?.45:.18,walkEnd=turn+.62,cut=walkEnd+.24,reveal=cut+.30;
-  const origin=stairPoint(a.from),heading=origin.heading+(d<0?Math.PI:0),look=d<0?-.23:-.055;
-  const near=Math.min(2.6,d<0?a.from:stair.steps-a.from);
-  if(t<turn){
-   stairCamera(a.from,false);const f=easeTravel(t/turn);
-   yaw=a.yaw+angleDelta(heading,a.yaw)*f;pitch=a.pitch+(look-a.pitch)*f;
-  }else if(t<cut){
-   const f=easeTravel((t-turn)/(walkEnd-turn));
-   setTravelPose(a.from+d*near*f,d);
-   setStairFade(easeTravel((t-(walkEnd-.13))/(cut-walkEnd+.13)));
+ function teleportStair(direction){
+  if(stairProgress===null)return;
+  cancelHeldPillow();drag=null;approach=false;manualExit=null;stairVelocity=0;stairUiQuietUntil=0;stairDirection=1;
+  if(direction>0){
+   stairTarget=stair.steps;stairCamera(stair.steps,false);yaw=stairHeading(stair.steps,1);pitch=stairPitch(1);
+   clearDeckPillows();prepareDeckPillows();
   }else{
-   if(!a.jumped){
-    a.jumped=true;
-    // Skip the repetitive middle turns behind a short sky-colored dissolve.
-    setTravelPose(d>0?stair.steps:Math.min(2.2,Math.max(0,a.from-near)),d);
-    a.landing=stairProgress;
-   }
-   setStairFade(1-easeTravel((t-cut)/(reveal-cut)));
-   if(d>0){
-    if(t>=reveal){stairTravel=null;expressStair=false;stairTarget=stair.steps;setStairFade(0)}
-   }else{
-    const stepEnd=reveal+.64,finish=stepEnd+.56;
-    if(t<stepEnd){setTravelPose(a.landing*(1-easeTravel((t-reveal)/(stepEnd-reveal))),-1)}
-    else{
-     const q=stairPoint(0),e=entryPoint(),f=easeTravel((t-stepEnd)/(finish-stepEnd));
-     stairProgress=0;cx=q.x+(e.x-q.x)*f;cz=q.z+(e.z-q.z)*f;
-     cy=q.y+stair.eye+(Math.max(5.7,terrain(e.x,e.z)+stair.eye)-q.y-stair.eye)*f;
-     yaw=stairPoint(0).heading+Math.PI;pitch=-.23+.19*f;dirty=true;
-     if(t>=finish){stairProgress=null;stairTravel=null;exitStair=false;expressStair=false;stairTarget=0;stairDirection=1;setStairFade(0)}
-    }
-   }
+   const e=entryPoint();stairProgress=null;stairTarget=0;cx=e.x;cz=e.z;cy=Math.max(5.7,terrain(cx,cz)+2.2);
+   yaw=stairHeading(0,-1);pitch=.035;clearDeckPillows();
   }
+  dirty=true;
  }
+ function beginManualExit(){
+  const e=entryPoint();
+  manualExit={x:cx,y:cy,z:cz,yaw,pitch,end:e,elapsed:0};
+  stairVelocity=0;stairTarget=0;stairDirection=-1;
+ }
+ function updateManualExit(dt){
+  const a=manualExit;if(!a)return;
+  a.elapsed+=dt;const t=Math.min(1,a.elapsed/.52),f=t*t*(3-2*t);
+  cx=a.x+(a.end.x-a.x)*f;cz=a.z+(a.end.z-a.z)*f;
+  cy=a.y+(Math.max(5.7,terrain(a.end.x,a.end.z)+2.2)-a.y)*f;
+  const heading=Math.atan2(a.end.x-a.x,a.end.z-a.z);yaw=a.yaw+angleDelta(heading,a.yaw)*f;
+  pitch=a.pitch+(.035-a.pitch)*f;dirty=true;
+  if(t>=1){manualExit=null;stairProgress=null;stairTarget=0;stairVelocity=0;stairUiQuietUntil=0;stairDirection=1;clearDeckPillows()}
+ }
+ function stairMoving(now=0){return !!(approach||manualExit||stairProgress!==null&&(Math.abs(stairTarget-stairProgress)>.002||now<stairUiQuietUntil))}
  function routeToEntry(){
   const e=entryPoint(),dx=e.x-cx,dz=e.z-cz,dist2=dx*dx+dz*dz||1;
   const u=Math.max(0,Math.min(1,((stair.x-cx)*dx+(stair.z-cz)*dz)/dist2));
@@ -691,14 +673,12 @@ function drawCelestial(g,item,p,size,alpha,angle){
   for(let i=0;i<=n;i++){const t=a+d*i/n;q.push({x:stair.x+r*Math.cos(t),z:stair.z+r*Math.sin(t)})}q.push(e);return q;
  }
  function stairCommand(){
-  if(stairTravel)return;
-  if(stairProgress!==null){beginStairTravel(-1);return}
-  approach=!approach;approachStage=0;
-  if(approach){approachWaypoints=routeToEntry();stairGuideDone=true;stairGuide=false;rabbit.key=null;rabbit.wait=0;selectRabbitTarget()}
+  if(stairProgress!==null){teleportStair(-1);return}
+  if(approach)return;
+  approach=true;approachStage=0;approachWaypoints=routeToEntry();stairGuideDone=true;stairGuide=false;rabbit.key=null;rabbit.wait=0;selectRabbitTarget();
  }
  stairAction.onclick=()=>{stairAction.blur();stairCommand()};
- topAction.onclick=()=>{topAction.blur();beginStairTravel(1)};
- railDescent.onclick=()=>{railDescent.blur();stairCommand()};
+ topAction.onclick=()=>{topAction.blur();teleportStair(1)};
  function stairCloudBounds(){
   const result=[];
   for(let j=0;j<stair.steps;j+=3){
@@ -711,30 +691,6 @@ function drawCelestial(g,item,p,size,alpha,angle){
    if(r>=0&&l<=W&&b>=0&&t<=H)result.push({x:l,y:t,w:r-l,h:b-t});
   }return result;
  }
- function projectNear(x,y,z){const dx=x-cx,dz=z-cz,dy=y-cy,xx=dx*c-dz*ss,zz=dx*ss+dz*c,yy=dy*cp-zz*sp,d=zz*cp+dy*sp;if(d<.18)return null;return {x:W*.5+xx*focal/d,y:H*.43-yy*focal/d,depth:d}}
- function quadMatrix(q,w,h){
-  const [p0,p1,p2,p3]=q,dx1=p1.x-p2.x,dx2=p3.x-p2.x,dx3=p0.x-p1.x+p2.x-p3.x,dy1=p1.y-p2.y,dy2=p3.y-p2.y,dy3=p0.y-p1.y+p2.y-p3.y,den=dx1*dy2-dx2*dy1;
-  if(Math.abs(den)<.001)return null;
-  const g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den;
-  const a=p1.x-p0.x+g*p1.x,b=p3.x-p0.x+k*p3.x,d=p1.y-p0.y+g*p1.y,e=p3.y-p0.y+k*p3.y;
-  const m=[a/w,d/w,0,g/w,b/h,e/h,0,k/h,0,0,1,0,p0.x,p0.y,0,1];return m.every(Number.isFinite)?'matrix3d('+m.join(',')+')':null;
- }
- function updateRailButton(atTop){
-  railDescent.hidden=true;
-  if(!atTop||exitStair||stairTravel)return false;
-  const a=stair.start+stair.turn+stair.turn/stair.steps*3.2,y=stair.base+stair.steps*stair.rise+1.12;
-  const point=(r,h)=>projectNear(stair.x+Math.cos(a)*r+Math.sin(a)*.095,y+h,stair.z+Math.sin(a)*r-Math.cos(a)*.095);
-  for(const pair of [[2.35,3.13],[2.60,3.38],[1.85,2.63],[1.25,2.03],[.70,1.48]]){
-   let [left,right]=pair,p0=point(left,.081),p1=point(right,.081);if(!p0||!p1)continue;
-   if(p0.x>p1.x){[left,right]=[right,left];[p0,p1]=[p1,p0]}
-   const p2=point(right,-.081),p3=point(left,-.081);if(!p2||!p3)continue;
-   const q=[p0,p1,p2,p3],xs=q.map(p=>p.x),ys=q.map(p=>p.y);
-   if(Math.min(...xs)<8||Math.max(...xs)>W-8||Math.min(...ys)<8||Math.max(...ys)>H-12||Math.max(...xs)-Math.min(...xs)<100||Math.max(...ys)-Math.min(...ys)<35)continue;
-   const m=quadMatrix(q,280,54);if(!m)continue;
-   railDescent.style.transform=m;railDescent.hidden=false;return true;
-  }return false;
- }
-
 const pillowAtlas=new Image();pillowAtlas.src=window.PILLOW_ATLAS_ULTRA||window.PILLOW_ATLAS_HD||window.PILLOW_ATLAS||'';
 const floatingPillows=Array.from({length:12},(_,i)=>{
  const a=i*2.399963,dist=i<6?4.8+i*.85:10+skyRandom(i+820)*5;
@@ -749,23 +705,54 @@ const floatingPillows=Array.from({length:12},(_,i)=>{
    if(p.state==='float'||p.state==='return'){p.state='float';p.center=p.deckHome.slice();}
   }
  }
- function positionHeldPillow(p){
-  const d=5.2,side=1.03,fx=drag&&drag.throwing?Math.max(-.7,Math.min(.7,(drag.lastX-drag.x)*.004)):0,fy=drag&&drag.throwing?Math.max(-.45,Math.min(.45,(drag.y-drag.lastY)*.003)):0;
-  const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
-  p.center=[cx+f[0]*d+Math.cos(yaw)*(side+fx),cy+f[1]*d-.85+fy,cz+f[2]*d-Math.sin(yaw)*(side+fx)];p.ry=yaw;p.rx=-.2;p.rz=-.16-fx*.23;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function setHeldAim(x,y){
+  if(!heldAim)return;
+  const f=Math.max(1,focal),mx=Math.max(.06,Math.min(.85,W*.5/f-.24));
+  const low=-Math.max(.08,Math.min(.62,H*.57/f-.21)),high=Math.max(.08,Math.min(.55,H*.43/f-.21));
+  heldAim.tx=clamp((x-W*.5)/f,-mx,mx);
+  heldAim.ty=clamp((H*.43-y)/f-.07,low,high);
+ }
+ function cameraBasis(){
+  const sy=Math.sin(yaw),cy0=Math.cos(yaw),sp0=Math.sin(pitch),cp0=Math.cos(pitch);
+  return {f:[sy*cp0,sp0,cy0*cp0],r:[cy0,0,-sy],u:[-sy*sp0,cp0,-cy0*sp0]};
+ }
+ function aimVector(x,y){
+  const {f,r,u}=cameraBasis(),v=f.map((n,i)=>n+r[i]*x+u[i]*y),d=Math.hypot(...v)||1;
+  return v.map(n=>n/d);
+ }
+ function positionHeldPillow(p,dt=1/60){
+  const a=heldAim;if(!a)return;
+  const k=1-Math.exp(-Math.max(0,dt)*15),kr=1-Math.exp(-Math.max(0,dt)*10);
+  const targetRoll=clamp((a.tx-a.x)*-.45,-.22,.22);
+  a.x+=(a.tx-a.x)*k;a.y+=(a.ty-a.y)*k;a.depth+=(5.2-a.depth)*k;a.roll+=(targetRoll-a.roll)*kr;
+  const {f,r,u}=cameraBasis(),cam=[cx,cy,cz];
+  p.center=cam.map((n,i)=>n+a.depth*(f[i]+r[i]*a.x+u[i]*a.y));
+  p.ry=yaw;p.rx=-.12;p.rz=a.roll-.09;
+ }
+ function updateHeldLook(dt){
+  if(!heldAim)return;
+  const a=heldAim,dy=angleDelta(a.yaw,yaw),dp=a.pitch-pitch;
+  if(Math.abs(dy)+Math.abs(dp)<.0003)return;
+  const k=1-Math.exp(-dt*15);yaw+=dy*k;pitch+=dp*k;dirty=true;
  }
  function throwPillow(power=0,flickX=0,flickY=0){
   if(!heldPillow)return;
-  const p=heldPillow;heldPillow=null;
-  const strength=16.5+Math.min(15,Math.max(0,power));
-  const aimYaw=yaw+Math.max(-.72,Math.min(.72,flickX*.0030));
-  const aimPitch=Math.max(-.52,Math.min(.65,pitch+Math.max(-.35,Math.min(.35,-flickY*.0025))));
-  p.state='fall';p.vx=Math.sin(aimYaw)*Math.cos(aimPitch)*strength;p.vz=Math.cos(aimYaw)*Math.cos(aimPitch)*strength;
-  p.vy=Math.sin(aimPitch)*strength+4.4;p.spin=(flickX<0?-1:1)*(2.4+power*.18);p.rest=0;dropButton.hidden=true;
+  const p=heldPillow,a=heldAim,ax=a?a.tx:0,ay=a?a.ty:0;
+  // Launch towards the mouse's actual smoothed aiming direction, with a little flick impulse.
+  const aim=aimVector(ax+clamp(flickX*.0009,-.28,.28),ay+clamp(-flickY*.0009,-.25,.25));
+  const strength=16.5+clamp(power,0,15);
+  heldPillow=null;heldAim=null;
+  p.state='fall';p.vx=aim[0]*strength;p.vz=aim[2]*strength;p.vy=aim[1]*strength+4.4;
+  p.spin=(flickX<0?-1:1)*(2.4+power*.18);p.rest=0;
  }
- dropButton.onclick=()=>{dropButton.blur();throwPillow()};
  function pillowAt(x,y){return pillowHits.filter(p=>Math.hypot((x-p.x)/p.w,(y-p.y)/p.h)<1).sort((a,b)=>a.depth-b.depth)[0]?.p||null}
- function pickPillow(p){if(heldPillow){throwPillow();return}if(!p)return;heldPillow=p;p.state='held';p.vx=p.vy=p.vz=0;positionHeldPillow(p);dropButton.hidden=false;}
+ function pickPillow(p,x=W*.5,y=H*.48){
+  if(!p||heldPillow)return;
+  const q=project(...p.center),f=Math.max(focal,1);
+  heldAim={x:q?(q.x-W*.5)/f:0,y:q?(H*.43-q.y)/f:0,depth:q?Math.max(.8,q.depth):5.2,tx:0,ty:-.08,roll:p.rz+.09,yaw,pitch};
+  heldPillow=p;p.state='held';p.vx=p.vy=p.vz=0;setHeldAim(x,y);
+ }
  // A falling pillow can land on a tread instead of being teleported outside the stair.
  function pillowFloor(x,z,previousY){
   let floor=terrain(x,z);const dx=x-stair.x,dz=z-stair.z,r=Math.hypot(dx,dz);
@@ -779,16 +766,17 @@ const floatingPillows=Array.from({length:12},(_,i)=>{
 function playUpdate(now){
  const t=now/1000,dt=playLast===null?0:Math.min(.08,Math.max(0,t-playLast));playLast=t;
   const atTop=stairProgress!==null&&stairProgress>=stair.steps-.025;
- if(atTop&&!deckPrepared&&(!stairTravel||stairTravel.direction>0&&stairTravel.jumped))prepareDeckPillows();
+ if(atTop&&!deckPrepared)prepareDeckPillows();
  if(stairProgress===null&&deckPrepared){deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;}
- const actionLabel=stairProgress!==null?'계단 내려오기 ↓':approach?'이동 취소':'계단으로 이동';if(stairAction.textContent!==actionLabel)stairAction.textContent=actionLabel;
- topAction.hidden=!!stairTravel||stairProgress===null||atTop;
- playControls.dataset.mode=stairTravel?'travel':atTop?'deck':stairProgress!==null?'climb':approach?'approach':'ground';
+ const moving=stairMoving(now);
+ const actionLabel=stairProgress!==null?'계단 내려오기 ↓':'계단으로 이동';if(stairAction.textContent!==actionLabel)stairAction.textContent=actionLabel;
+ topAction.hidden=moving||stairProgress===null||atTop;
+ playControls.dataset.mode=moving?'travel':atTop?'deck':stairProgress!==null?'climb':'ground';
  const list=[];pillowHits=[];
  for(const p of floatingPillows){
   const a=p.id*2.4,t0=reducedSky?0:t;
   if(p.state==='float'){const home=p.deckHome||p.home,d=p.deckHome ? .48:1.9;p.center=[home[0]+Math.sin(t0*.13+a)*d,home[1]+Math.sin(t0*.21+a)*(p.deckHome ? .35:1.1),home[2]+Math.cos(t0*.12+a)*d];p.ry=a+t0*.11;p.rx=.18*Math.sin(t0*.18+a);p.rz=.27*Math.sin(t0*.14+a)}
-  if(p.state==='held'){positionHeldPillow(p)}
+  if(p.state==='held'){positionHeldPillow(p,dt)}
    if(p.state==='fall'&&p.center){
     // Substeps keep impacts stable even when a fast throw crosses several treads.
     const count=Math.max(1,Math.ceil(dt/.012)),step=dt/count;
@@ -834,9 +822,8 @@ function playUpdate(now){
   guideAway+=dt;if(guideAway>10){stairGuide=false;guideAway=0;selectRabbitTarget()}
  }
  if(stairsInView)guideAway=0;
- const railVisible=updateRailButton(atTop);
- stairAction.hidden=!!stairTravel||railVisible||!(stairsInView||approach||stairProgress!==null);
- const hint=stairTravel?'':heldPillow?'베개를 드래그한 뒤 놓아 던져보세요.\n클릭 또는 Space로도 던질 수 있어요.':atTop?'드래그해 풍경을 둘러보세요.\n베개를 잡아 하늘로 던져보세요.':stairProgress!==null?'방향키 ↑↓ 또는 스크롤로\n계단을 오르내려 보세요.':approach?'계단으로 이동하고 있어요.':pillowHits.some(v=>v.x>=0&&v.x<=W&&v.y>=0&&v.y<=H)?'베개를 클릭하면 잡을 수 있어요':'';
+ stairAction.hidden=moving||!(stairsInView||stairProgress!==null);
+ const hint=moving?'':heldPillow?'마우스로 조준하고 클릭하거나\n빠르게 드래그해 던져보세요.':atTop?'드래그해 풍경을 둘러보세요.\n베개를 클릭해 잡아보세요.':stairProgress!==null?'방향키 ↑↓ 또는 스크롤로\n계단을 오르내려 보세요.':pillowHits.some(v=>v.x>=0&&v.x<=W&&v.y>=0&&v.y<=H)?'베개를 클릭하면 잡을 수 있어요':'';
  if(playHint.textContent!==hint)playHint.textContent=hint;
 
  return {stair,pillows:list,pillowImage:pillowAtlas};
@@ -1034,7 +1021,7 @@ let lastSkyFrame=-Infinity;
    const first=stairPoint(0),p=approachStage?first:(approachWaypoints[0]||entryPoint()),dx=p.x-cx,dz=p.z-cz,dist=Math.hypot(dx,dz);
    if(dist<.08){
     if(!approachStage){approachWaypoints.shift();if(!approachWaypoints.length)approachStage=1}
-    else{approach=false;stairTarget=0;stairVelocity=0;expressStair=false;stairCamera(0,false)}
+    else{approach=false;stairTarget=0;stairVelocity=0;stairDirection=1;stairCamera(0,false)}
    }else{
     const v=Math.min(dist,dt*Math.min(17.5,4.5+dist*3.3));
     cx+=dx/dist*v;cz+=dz/dist*v;
@@ -1044,63 +1031,84 @@ let lastSkyFrame=-Infinity;
     dirty=true;
    }
   }
-  if(stairTravel)updateStairTravel(now);
+  if(manualExit)updateManualExit(dt);
   else if(stairProgress!==null){
    const delta=stairTarget-stairProgress;
-   if(Math.abs(delta)>.001){
-    const direction=Math.sign(delta);stairDirection=direction;
-    const goal=direction*Math.min(6.0,Math.sqrt(2*14*Math.abs(delta)));
-    stairVelocity+=(goal-stairVelocity)*(1-Math.exp(-dt*8));
-    const step=direction*Math.min(Math.abs(delta),Math.max(.04,Math.abs(stairVelocity))*dt);
-    stairCamera(stairProgress+step,true,direction,dt);
-    if(stairProgress>=stair.steps-.001&&stairTarget===stair.steps){stairCamera(stair.steps,false);yaw=stairPoint(stair.steps).heading;pitch=-.055;stairVelocity=0;}
+   if(Math.abs(delta)>.002){
+    const direction=Math.sign(delta),heading=stairHeading(stairProgress,direction);
+    if(stairDirection!==direction){stairDirection=direction;stairVelocity=0}
+    // Turn to the upcoming treads before walking, rather than stepping backwards.
+    if(Math.abs(angleDelta(heading,yaw))>.4&&Math.abs(stairVelocity)<.2){
+     stairCamera(stairProgress,true,direction,dt);
+    }else{
+     const goal=direction*Math.min(11.8,Math.sqrt(2*36*Math.abs(delta)));
+     stairVelocity+=(goal-stairVelocity)*(1-Math.exp(-dt*11));
+     const step=direction*Math.min(Math.abs(delta),Math.max(.04,Math.abs(stairVelocity))*dt);
+     stairCamera(stairProgress+step,true,direction,dt);
+     if(stairProgress>=stair.steps-.002&&stairTarget===stair.steps){stairCamera(stair.steps,false);yaw=stairHeading(stair.steps,1);pitch=stairPitch(1);stairVelocity=0;}
+     if(stairProgress<=.002&&stairTarget===0&&direction<0){stairCamera(0,false);beginManualExit()}
+    }
    }else{stairVelocity=0;if(stairProgress!==stairTarget)stairCamera(stairTarget,false,stairDirection);}
   }
+  updateHeldLook(dt);
 
  updatePortraitGaze(dt);
  const repaint=dirty;if(repaint)render();
- if(repaint||now-lastSkyFrame>33){lastSkyFrame=now;updateSkyLabels(now);animateSky(now)}
+ if(repaint||heldPillow||now-lastSkyFrame>33){lastSkyFrame=now;updateSkyLabels(now);animateSky(now)}
  requestAnimationFrame(loop);
 }loop();
  canvas.onpointerdown=e=>{
-  if(stairTravel)return;
+  if(stairMoving(performance.now()))return;
   if(e.button!==0&&e.pointerType==='mouse')return;
   const now=performance.now();
-  drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,started:now,lastTime:now,peak:0,throwing:!!heldPillow,pillow:heldPillow?null:pillowAt(e.clientX,e.clientY)};
+  drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,started:now,lastTime:now,peak:0,recentSpeed:0,heldOnDown:!!heldPillow,pillow:heldPillow?null:pillowAt(e.clientX,e.clientY)};
+  if(heldPillow)setHeldAim(e.clientX,e.clientY);
   canvas.setPointerCapture(e.pointerId);
  };
  canvas.onpointermove=e=>{
+  if(heldPillow)setHeldAim(e.clientX,e.clientY);
   if(drag){
    const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY,now=performance.now(),dt=Math.max(8,now-drag.lastTime),travel=Math.hypot(e.clientX-drag.x,e.clientY-drag.y);
-   drag.peak=Math.max(drag.peak,Math.hypot(dx,dy)/dt*1000);drag.lastTime=now;
+   const speed=Math.hypot(dx,dy)/dt*1000;
+   drag.peak=Math.max(drag.peak,speed);drag.recentSpeed=drag.recentSpeed*.35+speed*.65;drag.lastTime=now;
    if(travel>5)drag.moved=true;
-   if(drag.pillow&&travel>9&&!heldPillow){pickPillow(drag.pillow);drag.throwing=true;}
-   if(drag.moved&&!drag.throwing){yaw-=dx*.005;pitch=Math.max(-1.15,Math.min(1.15,pitch+dy*.004));dirty=true}
+   if(drag.pillow&&travel>9&&!heldPillow)pickPillow(drag.pillow,e.clientX,e.clientY);
+   if(drag.moved&&heldPillow){
+    // Slow drags pan while holding; quick flicks are distinguished on release.
+    if(drag.heldOnDown&&heldAim&&speed<950){heldAim.yaw-=dx*.0035;heldAim.pitch=clamp(heldAim.pitch+dy*.0028,-1.15,1.15)}
+   }else if(drag.moved&&!heldPillow){yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-1.15,1.15);dirty=true}
    drag.lastX=e.clientX;drag.lastY=e.clientY;
-  }else{let t=hit(e.clientX,e.clientY),k=t?.key;if(k!==hover){hover=k;dirty=true}canvas.style.cursor=t||pillowAt(e.clientX,e.clientY)?'pointer':'grab'}
+  }else{let t=hit(e.clientX,e.clientY),k=t?.key;if(k!==hover){hover=k;dirty=true}canvas.style.cursor=heldPillow?'crosshair':t||pillowAt(e.clientX,e.clientY)?'pointer':'grab'}
  };
  canvas.onpointerup=e=>{
   if(drag){
-   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,travel=Math.hypot(dx,dy),elapsed=Math.max(16,performance.now()-drag.started);
-   if(drag.pillow&&!heldPillow&&travel>9){pickPillow(drag.pillow);drag.throwing=true}
-   if(heldPillow&&drag.throwing){
-    const speed=Math.max(drag.peak,travel/elapsed*1000),power=travel<6?0:Math.min(15,travel*.035+speed*.006);
-    throwPillow(power,dx,dy);
-   }else if(!drag.moved){const p=drag.pillow||pillowAt(e.clientX,e.clientY);if(p)pickPillow(p);else if(stairHit(e.clientX,e.clientY))stairCommand();else{let t=hit(e.clientX,e.clientY);if(t)readRecord(t.key)}}
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,travel=Math.hypot(dx,dy),now=performance.now(),elapsed=Math.max(16,now-drag.started);
+   const endDist=Math.hypot(e.clientX-drag.lastX,e.clientY-drag.lastY),recentSpeed=Math.max(drag.recentSpeed*Math.exp(-Math.max(0,now-drag.lastTime)/95),endDist/Math.max(8,now-drag.lastTime)*1000);
+   if(drag.pillow&&!heldPillow&&travel>9)pickPillow(drag.pillow,e.clientX,e.clientY);
+   if(heldPillow){
+    setHeldAim(e.clientX,e.clientY);
+    const flick=travel>28&&(recentSpeed>650||elapsed<260&&travel/elapsed*1000>440);
+    if(flick){const power=Math.min(15,travel*.025+Math.max(recentSpeed,travel/elapsed*1000)*.006);throwPillow(power,dx,dy)}
+    else if(drag.heldOnDown&&!drag.moved&&travel<=5)throwPillow();
+    // Slow deliberate aim/pan stays held after release.
+   }else if(!drag.moved){const p=drag.pillow||pillowAt(e.clientX,e.clientY);if(p)pickPillow(p,e.clientX,e.clientY);else if(stairHit(e.clientX,e.clientY))stairCommand();else{let t=hit(e.clientX,e.clientY);if(t)readRecord(t.key)}}
   }drag=null;
  };
  canvas.onpointercancel=()=>drag=null;
  function move(d){
-  if(stairTravel)return;
+  if(manualExit)return;
   if(stairProgress!==null){
-   if(d<0&&stairProgress<=.02&&stairTarget<=.02){stairCommand();return}
-   stairTarget=Math.max(0,Math.min(stair.steps,stairTarget+d*2.0));return;
+   if(!d)return;
+   cancelHeldPillow();drag=null;stairUiQuietUntil=performance.now()+150;playControls.dataset.mode='travel';
+   if(d<0&&stairProgress<=.002&&stairTarget<=.002){beginManualExit();return}
+   // Each deliberate input covers more treads without skipping the actual route.
+   stairTarget=clamp(stairTarget+d*5.6,0,stair.steps);return;
   }
-  approach=false;cx+=Math.sin(yaw)*d;cz+=Math.cos(yaw)*d;cx=Math.max(-58,Math.min(58,cx));cz=Math.max(-44,Math.min(58,cz));cy=Math.max(5.7,terrain(cx,cz)+2.2);dirty=true;
+  approach=false;cx+=Math.sin(yaw)*d;cz+=Math.cos(yaw)*d;cx=clamp(cx,-58,58);cz=clamp(cz,-44,58);cy=Math.max(5.7,terrain(cx,cz)+2.2);dirty=true;
  }
- canvas.onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY)*Math.min(stairProgress!==null?5.5:2.5,Math.max(.1,Math.abs(e.deltaY)*(stairProgress!==null?.023:.015))))};
- addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(stairTravel)return;if(e.code==='Space'&&heldPillow){throwPillow();e.preventDefault();return}if(e.key==='ArrowUp'||e.key==='w')move(1.8);else if(e.key==='ArrowDown'||e.key==='s')move(-1.8);else if(e.key==='ArrowLeft'||e.key==='a'){yaw-=.12;dirty=true}else if(e.key==='ArrowRight'||e.key==='d'){yaw+=.12;dirty=true}else return;e.preventDefault()});
- document.getElementById('reset').onclick=()=>{document.getElementById('reset').blur();if(heldPillow){heldPillow.state='return';heldPillow=null;dropButton.hidden=true}stairTravel=null;stairDirection=1;setStairFade(0);stairProgress=null;stairTarget=0;stairVelocity=0;approach=false;exitStair=false;expressStair=false;deckPrepared=false;for(const p of floatingPillows)delete p.deckHome;stairGuide=false;stairGuideDone=false;guideAway=0;guideBubble=null;rabbit.key=null;cx=0;cz=-18;yaw=0;pitch=.035;cy=5.7;dirty=true};
+ canvas.onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY)*Math.min(stairProgress!==null?4.5:2.5,Math.max(.1,Math.abs(e.deltaY)*(stairProgress!==null?.045:.015))))};
+ addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(e.code==='Space'&&heldPillow){throwPillow();e.preventDefault();return}if(e.key==='ArrowUp'||e.key==='w')move(1.8);else if(e.key==='ArrowDown'||e.key==='s')move(-1.8);else if(e.key==='ArrowLeft'||e.key==='a'){if(!stairMoving(performance.now())){if(heldAim)heldAim.yaw-=.12;else{yaw-=.12;dirty=true}}}else if(e.key==='ArrowRight'||e.key==='d'){if(!stairMoving(performance.now())){if(heldAim)heldAim.yaw+=.12;else{yaw+=.12;dirty=true}}}else return;e.preventDefault()});
+ document.getElementById('reset').onclick=()=>{document.getElementById('reset').blur();cancelHeldPillow();drag=null;manualExit=null;stairDirection=1;stairUiQuietUntil=0;stairProgress=null;stairTarget=0;stairVelocity=0;approach=false;clearDeckPillows();stairGuide=false;stairGuideDone=false;guideAway=0;guideBubble=null;rabbit.key=null;cx=0;cz=-18;yaw=0;pitch=.035;cy=5.7;dirty=true};
 const rowByKey=new Map(rows.map(r=>[r.key,r]));
 const writerMode=new URLSearchParams(location.search).get('writer')==='1';
 const writerButton=document.getElementById('writer-toggle');
