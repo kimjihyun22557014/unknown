@@ -1162,11 +1162,11 @@ let cakeArt=null,cakeRenderer=null;
 function cakeCanvas(w,h){const cn=document.createElement('canvas');cn.width=w;cn.height=h;return cn}
 function cakeWorld(x,y){return {x:cakePlane.x+(x-cakePlane.ox)*cakePlane.unit,y:cakePlane.y,z:cakePlane.z+(y-cakePlane.oy)*cakePlane.unit}}
 // Preserve the actual colored-pencil drawing as a single continuous texture.
-// A shallow, irregular relief of squashed sponge, cream and berries replaces
+// A sculpted, irregular relief of squashed sponge, cream and berries replaces
 // the intact cylindrical cake. No artificial rim, flat wax or pigment removal.
 const cakeClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const cakeCandleRoots=[[815,466],[1025,368],[1239,438],[1342,580],[1250,769],[1021,880],[777,781],[675,641]];
-const reliefN=128,reliefDepthLimit=5.2;
+const reliefN=224,reliefDepthLimit=6.5;
 let cakeRelief=null;
 function cakeMound(x,y){
  const bumps=[
@@ -1180,9 +1180,9 @@ function cakeMound(x,y){
  // Broken edge, not a uniformly round cake. A little compression and
  // uneven bulging among the cream swirls.
  h*=.97+.055*Math.sin(x*.029+y*.018)+.032*Math.cos(y*.035-x*.016);
- return h*.76;
+ return h*1.36;
 }
-function cakeBuildRelief(){
+function cakeBuildRelief(pixels){
  const a=new Float32Array((reliefN+1)*(reliefN+1));
  const candles=cakeCandleRoots.map(([x,y],i)=>{
   const [sx,sy,sw,sh,wx,wy]=cakeFlameDefs[i],u=wx-x,v=wy-y,L=Math.hypot(u,v);
@@ -1191,6 +1191,17 @@ function cakeBuildRelief(){
  });
  for(let j=0;j<=reliefN;j++)for(let i=0;i<=reliefN;i++){
   let x=cakeCrop.x+i*cakeCrop.w/reliefN,y=cakeCrop.y+j*cakeCrop.h/reliefN,h=cakeMound(x,y);
+  // Smooth pigment samples lift the berries and piped cream above the sponge.
+  if(h>.12 && i>2 && j>2 && i<reliefN-2 && j<reliefN-2){
+   let berry=0,cream=0;
+   for(let dy=-12;dy<=12;dy+=3)for(let dx=-12;dx<=12;dx+=3){
+    const k=4*((Math.floor(y)+dy-cakeCrop.y)*cakeCrop.w+Math.floor(x)+dx-cakeCrop.x);
+    const r=pixels[k],g=pixels[k+1],b=pixels[k+2],weight=pixels[k+3]/(255*81);
+    berry+=weight*cakeClamp((r-g-26)/95,0,1);
+    cream+=weight*cakeClamp((g-165)/85,0,1);
+   }
+   h+=Math.min(1,(h-.12)*2)*(.83*berry+.36*cream);
+  }
   for(const q of candles){
    const t=((x-q.x)*q.u+(y-q.y)*q.v)/(q.L*q.L);
    if(t<-.20||t>1.70)continue;
@@ -1208,32 +1219,56 @@ function cakeReliefAt(u,v){
  const x=Math.min(reliefN-.00001,u*reliefN),y=Math.min(reliefN-.00001,v*reliefN),i=x|0,j=y|0,f=x-i,k=y-j,n=reliefN+1,o=j*n+i;
  return (cakeRelief[o]*(1-f)+cakeRelief[o+1]*f)*(1-k)+(cakeRelief[o+n]*(1-f)+cakeRelief[o+n+1]*f)*k;
 }
-// The original candle stripes, edges, colors and flame brush marks stay on
-// the same surface. Only a tiny, smoothly tapered local image deformation
-// makes each flame flicker. No transparent hole or cloned candle underneath.
+// Bake directional light once, shared by WebGL and the software renderer.
+function cakeLightSurface(g,w,h){
+ const img=g.getImageData(0,0,w,h),d=img.data;
+ cakeRelief=cakeBuildRelief(d);
+ const n=reliefN+1,light=new Float32Array(n*n);
+ for(let j=1;j<reliefN;j++)for(let i=1;i<reliefN;i++){
+  const k=j*n+i,a=cakeRelief;
+  const dx=(a[k+1]-a[k-1])*reliefN/(2*w*cakePlane.unit);
+  const dy=(a[k+n]-a[k-n])*reliefN/(2*h*cakePlane.unit);
+  const diffuse=(.72+.57*dx-.40*dy)/Math.sqrt(1+dx*dx+dy*dy);
+  const hollow=Math.max(0,(a[k-1]+a[k+1]+a[k-n]+a[k+n])*.25-a[k]);
+  light[k]=cakeClamp(.62*(diffuse-.72)-1.1*hollow,-.42,.17);
+ }
+ const green=new Uint8Array(w*h);
+ for(let k=0;k<green.length;k++)green[k]=d[k*4+1];
+ for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+  const p=y*w+x,k=p*4;if(!d[k+3])continue;
+  const u=x*reliefN/w,v=y*reliefN/h,i=u|0,j=v|0,f=u-i,b=v-j,o=j*n+i;
+  const shade=(light[o]*(1-f)+light[o+1]*f)*(1-b)+(light[o+n]*(1-f)+light[o+n+1]*f)*b;
+  const grain=cakeClamp((green[p+3-2*w]-green[p-3+2*w])*.001,-.065,.065);
+  const value=(shade+grain)*Math.min(1,cakeRelief[o]*2);
+  d[k]*=1+value;d[k+1]*=1+value;d[k+2]*=1+value*.65;
+ }
+ g.putImageData(img,0,0);
+}
 function initCakeArt(){
  if(cakeArt||!cakeImage.complete||!cakeImage.naturalWidth)return;
  const {x,y,w,h}=cakeCrop,base=cakeCanvas(w,h),g=base.getContext('2d',{willReadFrequently:true});
  g.drawImage(cakeImage,-x,-y);
+ cakeLightSurface(g,w,h);
  const flames=[];
  for(const [sx0,sy0,sw0,sh0,px0,py0] of cakeFlameDefs){
   const sx=Math.max(x,sx0-13),sy=Math.max(y,sy0-13),r=Math.min(x+w,sx0+sw0+13),b=Math.min(y+h,sy0+sh0+13),sw=r-sx,sh=b-sy,px=px0-sx,py=py0-sy;
   const original=g.getImageData(sx-x,sy-y,sw,sh),d=original.data;
+  const fire=new Uint8ClampedArray(d.length);
   let X=0,Y=0,A=0;
   for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
    const k=(j*sw+i)*4,red=d[k],gg=d[k+1],bl=d[k+2];
-   if(d[k+3]&&red>45&&red>gg*1.5+14&&red>bl*1.25+8){X+=(i-px)*d[k+3];Y+=(j-py)*d[k+3];A+=d[k+3]}
+   if(d[k+3]&&red>45&&red>gg*1.5+14&&red>bl*1.25+8){fire.set(d.subarray(k,k+4),k);X+=(i-px)*d[k+3];Y+=(j-py)*d[k+3];A+=d[k+3]}
   }
   if(!A)continue;
   const norm=Math.hypot(X,Y)||1,ux=X/norm,uy=Y/norm,L=Math.max(16,norm/A*2.3);
-  flames.push({x:sx-x,y:sy-y,w:sw,h:sh,px,py,ux,uy,L,original,frame:g.createImageData(sw,sh)});
+  flames.push({x:sx-x,y:sy-y,w:sw,h:sh,px,py,ux,uy,L,original,fire,frame:g.createImageData(sw,sh)});
  }
  const drop=cakeCanvas(140,160),dg=drop.getContext('2d');
  dg.beginPath();dg.moveTo(70,9);dg.bezierCurveTo(82,14,126,58,129,103);dg.bezierCurveTo(132,136,107,155,70,155);dg.bezierCurveTo(32,155,8,135,12,103);dg.bezierCurveTo(15,66,52,15,70,9);dg.closePath();dg.clip();
  const cream=dg.createRadialGradient(49,58,7,70,85,80);cream.addColorStop(0,'#fffef3');cream.addColorStop(.62,'#e2d7fa');cream.addColorStop(1,'#a99ae6');dg.fillStyle=cream;dg.fillRect(0,0,140,160);
  dg.globalAlpha=.64;dg.drawImage(cakeImage,1005,1011,118,151,0,0,140,160);dg.globalAlpha=1;
  const texture=cakeCanvas(w,h),tg=texture.getContext('2d',{willReadFrequently:true});tg.drawImage(base,0,0);
- cakeRelief=cakeBuildRelief();cakeArt={base,texture,tg,flames,drop,basePixels:g.getImageData(0,0,w,h).data};
+ cakeArt={texture,tg,flames,drop};
 }
 // Premultiplied interpolation preserves the soft pencil-transparent edge.
 function cakeSampleRGBA(src,W,H,x,y,dst,di){
@@ -1248,19 +1283,30 @@ function cakeFlameFrame(t){
  const {tg,flames}=cakeArt;
  flames.forEach((f,i)=>{
   const {w,h,px,py,ux,uy,L,original,frame}=f,src=original.data,dst=frame.data;
-  // Subtle, independent flame-tip curl. The wick and paper texture do not
-  // rotate like a flat sticker. The displacement tapers to zero at the wick.
-  const gust=2.9*Math.sin(t*5.2+i*2.1)+1.4*Math.sin(t*10.9+i*.9);
-  const breathe=.028*Math.sin(t*7.1+i*1.7)+.016*Math.sin(t*12.8+i*1.1);
+  // Advect only red pigment. Shared air currents reach the tip after the base.
+  const phase=i*2.399,clock=t*(1+.046*Math.sin(phase));
+  const air=.48*Math.sin(3.3*t+.6*Math.sin(1.37*t))+.32*Math.sin(5.73*clock+phase);
+  const ripple=.23*Math.sin(11.2*clock+phase*3)+.13*Math.sin(17.61*clock+phase);
+  const stretch=.049*Math.sin(6.34*clock+phase)+.024*Math.sin(14.8*clock+phase*2);
+  const sample=new Uint8ClampedArray(4);
   dst.set(src);
-  for(let j=1;j<h-1;j++)for(let k=1;k<w-1;k++){
-   const dx=k-px,dy=j-py,u=(dx*ux+dy*uy)/L;if(u<=0)continue;
-   const edge=cakeClamp(Math.min(k,w-1-k,j,h-1-j)/9,0,1),p=cakeClamp(u,0,1.15),bend=p*p*edge;
-   const side=gust*bend,along=breathe*L*p*edge;
-   const xx=k+uy*side-ux*along,yy=j-ux*side-uy*along;
-   if(xx>=0&&yy>=0&&xx<w-1&&yy<h-1)cakeSampleRGBA(src,w,h,xx,yy,dst,(j*w+k)*4);
+  for(let j=0;j<h;j++)for(let k=0;k<w;k++){
+   const di=(j*w+k)*4,dx=k-px,dy=j-py;
+   const p=cakeClamp((dx*ux+dy*uy)/L,0,1.18);
+   if(!p || (src[di+3]&&!f.fire[di+3]))continue;
+   const side=Math.min(11,L*.145)*p*p*(air+ripple*(1.6*p-.6));
+   const along=L*stretch*p*p;
+   cakeSampleRGBA(f.fire,w,h,k+uy*side-ux*along,j-ux*side-uy*along,sample,0);
+   dst.set(sample,di);
   }
   tg.putImageData(frame,f.x,f.y);
+  // Let the light pulse on nearby wax without changing its silhouette.
+  tg.save();tg.globalCompositeOperation='source-atop';
+  const x=f.x+px,y=f.y+py,r=Math.min(px,py,w-px,h-py,36);
+  const glow=tg.createRadialGradient(x,y,0,x,y,r);
+  glow.addColorStop(0,'rgba(255,173,67,'+(.23+stretch+air*.045)+')');
+  glow.addColorStop(1,'rgba(255,130,40,0)');
+  tg.fillStyle=glow;tg.fillRect(x-r,y-r,r*2,r*2);tg.restore();
  });
 }
 
