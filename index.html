@@ -1213,7 +1213,12 @@ function cakeMound(x,y){
  // Broken edge, not a uniformly round cake. A little compression and
  // uneven bulging among the cream swirls.
  h*=.97+.055*Math.sin(x*.029+y*.018)+.032*Math.cos(y*.035-x*.016);
- return h*1.36;
+ // Flatten the impact area and push cream into asymmetric folded ridges.
+ const dx=(x-1008)/336,dy=(y-643)/278,r=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
+ const rim=r+.068*Math.sin(5*angle)+.038*Math.cos(9*angle);
+ const fold=Math.exp(-18*(rim-.78)**2);
+ const crumple=.23*Math.sin(.047*x+.031*y)+.14*Math.sin(.075*y-.018*x);
+ return h*1.15+.95*fold+Math.min(1,h)*crumple+.38*Math.exp(-5*(r-.52)**2);
 }
 function cakeBuildRelief(pixels){
  const a=new Float32Array((reliefN+1)*(reliefN+1));
@@ -1286,7 +1291,8 @@ function cakeLightSurface(g,w,h){
   const u=x*reliefN/w,v=y*reliefN/h,i=u|0,j=v|0,f=u-i,b=v-j,o=j*n+i;
   const shade=(light[o]*(1-f)+light[o+1]*f)*(1-b)+(light[o+n]*(1-f)+light[o+n+1]*f)*b;
   const grain=cakeClamp((green[p+3-2*w]-green[p-3+2*w])*.001,-.065,.065);
-  const value=(shade+grain)*Math.min(1,cakeRelief[o]*2);
+  const crumb=(green[p-2]+green[p+2]+green[p-2*w]+green[p+2*w]-4*green[p])*.00054;
+  const value=(shade+grain-cakeClamp(crumb,-.052,.052))*Math.min(1,cakeRelief[o]*2);
   d[k]*=1+value;d[k+1]*=1+value;d[k+2]*=1+value*.65;
  }
  g.putImageData(img,0,0);
@@ -1308,14 +1314,33 @@ function initCakeArt(){
   }
   if(!A)continue;
   const norm=Math.hypot(X,Y)||1,ux=X/norm,uy=Y/norm,L=Math.max(16,norm/A*2.3);
-  flames.push({x:sx-x,y:sy-y,w:sw,h:sh,px,py,ux,uy,L,original,fire,frame:g.createImageData(sw,sh)});
+  // A fixed, feathered underpainting follows the actual flame silhouette.
+  const backing=cakeCanvas(sw,sh),bg=backing.getContext('2d'),milk=bg.createImageData(sw,sh);
+  const distance=new Uint8Array(sw*sh).fill(100);
+  for(let n=0;n<distance.length;n++)if(fire[n*4+3]>16)distance[n]=0;
+  for(let dir of [1,-1])for(let a=0;a<distance.length;a++){
+   const n=dir===1?a:distance.length-1-a;
+   if((n%sw)!==(dir===1?0:sw-1))distance[n]=Math.min(distance[n],distance[n-dir]+1);
+   if(n-dir*sw>=0&&n-dir*sw<distance.length)distance[n]=Math.min(distance[n],distance[n-dir*sw]+1);
+  }
+  for(let n=0;n<distance.length;n++){
+   const i=n%sw,j=Math.floor(n/sw),k=n*4;
+   const dust=Math.sin((i+sx)*12.9898+(j+sy)*78.233)*43758.5453;
+   const grit=dust-Math.floor(dust)-.5;
+   const tone=grit*21+6*Math.sin(i*.24+Math.sin(j*.3))+4*Math.cos(j*.53);
+   const edge=cakeClamp(Math.min(i,j,sw-1-i,sh-1-j)/6,0,1);
+   const a=cakeClamp((19-distance[n]+6*grit)/12,0,1);
+   milk.data.set([245+tone,238+tone,254+tone*.5,255*a*a*(3-2*a)*edge],k);
+  }
+  bg.putImageData(milk,0,0);
+  flames.push({backing,x:sx-x,y:sy-y,w:sw,h:sh,px,py,ux,uy,L,original,fire,frame:g.createImageData(sw,sh)});
  }
  const drop=cakeCanvas(140,160),dg=drop.getContext('2d');
  dg.beginPath();dg.moveTo(70,9);dg.bezierCurveTo(82,14,126,58,129,103);dg.bezierCurveTo(132,136,107,155,70,155);dg.bezierCurveTo(32,155,8,135,12,103);dg.bezierCurveTo(15,66,52,15,70,9);dg.closePath();dg.clip();
  const cream=dg.createRadialGradient(49,58,7,70,85,80);cream.addColorStop(0,'#fffef3');cream.addColorStop(.62,'#e2d7fa');cream.addColorStop(1,'#a99ae6');dg.fillStyle=cream;dg.fillRect(0,0,140,160);
  dg.globalAlpha=.64;dg.drawImage(cakeImage,1005,1011,118,151,0,0,140,160);dg.globalAlpha=1;
  const texture=cakeCanvas(w,h),tg=texture.getContext('2d',{willReadFrequently:true});tg.drawImage(base,0,0);
- cakeArt={texture,tg,flames,drop};
+ cakeArt={texture,tg,flames,drop,sites:findCreamSites(g.getImageData(0,0,w,h).data)};
 }
 // Premultiplied interpolation preserves the soft pencil-transparent edge.
 function cakeSampleRGBA(src,W,H,x,y,dst,di){
@@ -1352,6 +1377,7 @@ function cakeFlameFrame(t){
    dst.set(sample,di);
   }
   tg.putImageData(frame,f.x,f.y);
+  tg.save();tg.globalCompositeOperation='destination-over';tg.drawImage(f.backing,f.x,f.y);tg.restore();
   // Let the light pulse on nearby wax without changing its silhouette.
   tg.save();tg.globalCompositeOperation='source-atop';
   const x=f.x+px+ux*L*.23,y=f.y+py+uy*L*.23;
@@ -1458,35 +1484,82 @@ function drawCakeFallback(g,texture){
  for(let k=0;k<coords.length;k+=2)if(coords[k]>=0)cakeSampleRGBA(src,TW,TH,coords[k],coords[k+1],dst,k*2);
  ctx.putImageData(out,0,0);g.drawImage(cv,l,top,r-l,bot-top);
 }
-const cakeDripSites=[[1090,1360],[1345,1418],[855,1160],[570,990],[1535,690],[475,570]];
+function findCreamSites(pixels){
+ const {x,y,w,h}=cakeCrop,sites=[];
+ for(const [sx,sy] of [[852,528],[1220,716],[985,844],[1172,460],[754,697]]){
+  let best=-Infinity,source=null;
+  for(let j=sy-90;j<=sy+90;j+=5)for(let i=sx-90;i<=sx+90;i+=5){
+   const u=i-x,v=j-y;
+   let count=0;
+   for(let b=-15;b<=15;b+=5)for(let a=-15;a<=15;a+=5){
+    const k=((v+b)*w+u+a)*4;
+    if(pixels[k+3]>222&&pixels[k+1]>158&&Math.abs(pixels[k]-pixels[k+2])<76)count++;
+   }
+   if(count<42)continue;
+   const depth=cakeReliefAt(u/w,v/h);
+   const score=depth+.055*count-.009*Math.hypot(i-sx,j-sy);
+   if(score>best){best=score;source=cakeWorld(i,j);source.y-=depth}
+  }
+  if(source)sites.push(source);
+ }
+ return sites;
+}
 function cakeDropState(i,t){
- const source=cakeWorld(...cakeDripSites[i]),phase=(t+i*1.67)%(7.9+i*.29),land=terrain(source.x,source.z)+.10,fall=3.7+i*.09;
- if(phase<.70)return {...source,y:source.y-.25,size:.18+.85*phase/.7,progress:0,kind:'grow',opacity:1};
- if(phase<.7+fall){const p=(phase-.7)/fall;return {...source,y:source.y-(source.y-land)*p*p,size:.70+.25*Math.sin(p*Math.PI),progress:p,kind:'fall',opacity:1}}
- const p=(phase-.7-fall)/1.7;if(p>=1)return null;
- return {...source,y:land,size:.9,progress:p,kind:'splat',opacity:Math.min(1,(1-p)*2.5)};
+ const source=cakeArt.sites[i],land=terrain(source.x,source.z)+.10;
+ const elapsed=t-i*2.82;if(elapsed<0)return null;
+ const period=13.8+i*.37,phase=elapsed%period,grow=2.35+.12*i;
+ const radius=.91+.095*Math.sin(i*4),length=1.38*radius;
+ const start=source.y-length,fall=Math.sqrt(2*(start-land)/9.81);
+ if(phase<grow){
+  const p=phase/grow,e=p*p*(3-2*p);
+  return {...source,y:source.y-length*e*e,size:radius*Math.sqrt(e),neck:1-e**4,progress:p,kind:'grow',opacity:1};
+ }
+ const age=phase-grow;
+ if(age<fall)return {...source,y:start-4.905*age*age,size:radius,progress:age/fall,kind:'fall',opacity:1};
+ const p=(age-fall)/2;if(p>=1)return null;
+ return {...source,y:land,size:radius,progress:p,kind:'splat',opacity:Math.min(1,(1-p)*2.5)};
 }
 function drawCakeDrips(g,t){
  if(reducedSky)return;
- for(let i=0;i<cakeDripSites.length;i++){
-  const d=cakeDropState(i,t);if(!d)continue;const q=project(d.x,d.y,d.z);
-  if(!q||q.x<-80||q.x>W+80||q.y<-80||q.y>H+80||rabbitOccluded(d.x,d.y+.06,d.z))continue;
-  const size=Math.min(110,q.k*d.size),splat=d.kind==='splat',h=splat?size*.28:size*(d.kind==='fall'?1.09:1),w=splat?size*(1.1+d.progress*.55):size*.91;
-  g.save();g.globalAlpha=d.opacity;
-  if(splat){g.fillStyle='rgba(12,7,86,.23)';g.beginPath();g.ellipse(q.x,q.y,w*.52,h*.32,0,0,Math.PI*2);g.fill()}
-  g.drawImage(cakeArt.drop,q.x-w/2,q.y-(splat?h*.7:h*.5),w,h);g.restore();
+ for(let i=0;i<cakeArt.sites.length;i++){
+  const d=cakeDropState(i,t);if(!d||d.size<.001)continue;
+  const q=project(d.x,d.y,d.z);
+  if(!q||q.x<-120||q.x>W+120||q.y<-120||q.y>H+120||rabbitOccluded(d.x,d.y+.06,d.z))continue;
+  const size=Math.min(110,q.k*d.size),splat=d.kind==='splat';
+  const flatten=splat?1-Math.exp(-d.progress*34):0;
+  const h=size*(1.14-.86*flatten),w=size*(.95+flatten*(.4+d.progress*.55));
+  g.save();g.globalAlpha=d.opacity;g.translate(q.x,q.y);
+  if(splat){
+   g.fillStyle='rgba(12,7,86,.23)';g.beginPath();g.ellipse(0,0,w*.52,h*.32,0,0,Math.PI*2);g.fill();
+  }else{
+   const root=cakeArt.sites[i],a=project(root.x,root.y,root.z);
+   if(a){
+    const dx=a.x-q.x,dy=a.y-q.y,L=Math.hypot(dx,dy);
+    g.rotate(Math.atan2(dx,-dy));
+    if(d.neck>0&&L>.1){
+     const r=w*.48*Math.sqrt(d.neck);
+     const cream=g.createLinearGradient(-r,0,r,0);
+     cream.addColorStop(0,'#c1b2eb');cream.addColorStop(.4,'#fffaf7');cream.addColorStop(1,'#d5c9fa');
+     g.fillStyle=cream;g.beginPath();g.moveTo(-r,-L);
+     g.quadraticCurveTo(-r*.25,-L*.55,-r*.82,0);g.lineTo(r*.82,0);
+     g.quadraticCurveTo(r*.25,-L*.55,r,-L);g.quadraticCurveTo(0,-L-r*.65,-r,-L);g.fill();
+    }
+   }
+  }
+  g.drawImage(cakeArt.drop,-w/2,-h*(.5+.2*flatten),w,h);g.restore();
  }
 }
 function drawCeilingCake(g,now){
  initCakeArt();if(!cakeArt)return;
  const t=reducedSky?0:now/1000;
  if(cakeVisibility()){
+  if(cakeArt.dripStart===undefined)cakeArt.dripStart=t;
   cakeFlameFrame(t);
   if(cakeRenderer===null){try{cakeRenderer=makeCakeRenderer()||false}catch(err){cakeRenderer=false}}
   if(cakeRenderer&&cakeRenderer.cv){cakeRenderer.draw(cakeArt.texture);g.drawImage(cakeRenderer.cv,0,0,W,H)}
   else drawCakeFallback(g,cakeArt.texture);
  }
- drawCakeDrips(g,t);
+ if(cakeArt.dripStart!==undefined)drawCakeDrips(g,t-cakeArt.dripStart);
 }
 
 function drawStairGuideBubble(g){
